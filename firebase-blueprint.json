@@ -1,0 +1,526 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer or employee profile with rewards card metadata and opt-in preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["customer", "employee", "admin"] },
+        "cardNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "points": { "type": "number" },
+        "planId": { "type": "string", "enum": ["classic", "collector", "patron"] },
+        "optInDeals": { "type": "boolean" },
+        "optInEarlyAccess": { "type": "boolean" },
+        "optInWorkshops": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "cardNumber", "points", "planId", "optInDeals", "optInEarlyAccess", "optInWorkshops", "createdAt", "updatedAt"]
+    },
+    "LinkedApp": {
+      "title": "LinkedApp",
+      "description": "External app connection linked to a verified customer account (Facebook, YouTube Premium, Instagram, TikTok).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["facebook", "youtube", "instagram", "tiktok"] },
+        "handleOrUrl": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "membershipNote": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "oauthVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "provider", "handleOrUrl", "membershipNote", "oauthVerified", "createdAt", "updatedAt"]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "PCI-safe vaulted customer payment method metadata (stores only non-sensitive token reference, brand, last 4 digits, expiry, and billing ZIP — never raw card numbers or CVV).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["stripe", "sandbox_vault", "apple_pay", "google_pay"] },
+        "vaultToken": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brand": { "type": "string", "enum": ["Visa", "Mastercard", "Amex", "Discover", "Apple Pay", "Google Pay", "Bank"] },
+        "last4": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "expMonth": { "type": "number" },
+        "expYear": { "type": "number" },
+        "cardholderName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "billingZip": { "type": "string", "minLength": 3, "maxLength": 12, "pattern": "^[a-zA-Z0-9 \\-]+$" },
+        "isDefault": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerId", "provider", "vaultToken", "brand", "last4",
+        "expMonth", "expYear", "cardholderName", "billingZip",
+        "isDefault", "verified", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted marker collection identifying employee/admin accounts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["employee", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "itemCount": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "pointsEarned": { "type": "number" },
+        "status": { "type": "string", "enum": ["confirmed", "preparing", "shipped", "completed"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "customerName", "itemCount", "subtotal", "discount", "total", "pointsEarned", "status", "summary", "createdAt", "updatedAt"]
+    },
+    "LayawayPlan": {
+      "title": "LayawayPlan",
+      "description": "Multi-installment layaway reservation tied to a customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "variantName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "totalAmount": { "type": "number" },
+        "depositPaid": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "installmentCount": { "type": "number" },
+        "installmentsPaid": { "type": "number" },
+        "nextDueDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["active", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "productId", "productTitle", "variantName", "totalAmount", "depositPaid", "amountPaid", "remainingBalance", "installmentCount", "installmentsPaid", "nextDueDate", "status", "createdAt", "updatedAt"]
+    },
+    "GiveawayEntry": {
+      "title": "GiveawayEntry",
+      "description": "Customer entry into the active seasonal giveaway.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "giveawayId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tickets": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "giveawayId", "displayName", "tickets", "createdAt"]
+    },
+    "EventRsvp": {
+      "title": "EventRsvp",
+      "description": "Community event reservation made by an authenticated member.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "seats": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "eventId", "eventTitle", "seats", "createdAt"]
+    },
+    "NewsletterSubscription": {
+      "title": "NewsletterSubscription",
+      "description": "Email newsletter opt-in record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "frequency": { "type": "string", "enum": ["weekly", "monthly"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "email", "frequency", "createdAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Editorial journal entry readable publicly and authored by staff/admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "excerpt": { "type": "string", "minLength": 10, "maxLength": 320 },
+        "body": { "type": "string", "minLength": 20, "maxLength": 4000 },
+        "publishedAt": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "title", "category", "excerpt", "body", "publishedAt", "createdAt"]
+    },
+    "CommunityEvent": {
+      "title": "CommunityEvent",
+      "description": "Workshop, salon, or community gathering published by staff/admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "dateLabel": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "timeLabel": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "location": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Workshop", "Salon", "Member Preview", "Learning Circle"] },
+        "capacity": { "type": "number" },
+        "description": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "title", "dateLabel", "timeLabel", "location", "category", "capacity", "description", "createdAt"]
+    },
+    "KnowledgeNote": {
+      "title": "KnowledgeNote",
+      "description": "Learned guidance/FAQ entries that train the Lynelle AI assistant and help members learn.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "audience": { "type": "string", "enum": ["customer", "employee", "both"] },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "audience", "topic", "title", "content", "authorName", "approved", "createdAt"]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Owner-editable storefront text boxes, Our Life Story narrative, and Store Video & Greeting content.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "heroEyebrow": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "heroHeadline": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "heroSubtitle": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "heroPrimaryCta": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "heroSecondaryCta": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "dedicationEyebrow": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "dedicationPoem": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "featuredHeading": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "featuredSubtitle": { "type": "string", "minLength": 4, "maxLength": 220 },
+        "catalogEyebrow": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "catalogHeading": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "footerTitle": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "footerSubtitle": { "type": "string", "minLength": 4, "maxLength": 280 },
+        "lifeStoryTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lifeStorySubtitle": { "type": "string", "minLength": 4, "maxLength": 320 },
+        "lifeStoryChapter1Title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lifeStoryChapter1Body": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "lifeStoryChapter2Title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lifeStoryChapter2Body": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "lifeStoryChapter3Title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lifeStoryChapter3Body": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "lifeStoryQuote": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "greetingTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "greetingSubtitle": { "type": "string", "minLength": 4, "maxLength": 260 },
+        "greetingMessage": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "greetingHostSignature": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "greetingVideoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "greetingVideoCaption": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "assistantName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "voiceModelName": { "type": "string", "enum": ["Kore", "Charon", "Fenrir", "Puck", "Zephyr"] },
+        "voiceStylePrompt": { "type": "string", "minLength": 4, "maxLength": 300 },
+        "ownerPersonalityBio": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "signaturePhrases": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "storeEmailAddress": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "storeEmailSignature": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "shippingPolicySummary": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "returnsPolicySummary": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "autopilotEnabled": { "type": "boolean" },
+        "autopilotAutoApply": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "brandName", "heroEyebrow", "heroHeadline", "heroSubtitle",
+        "heroPrimaryCta", "heroSecondaryCta", "dedicationEyebrow", "dedicationPoem",
+        "featuredHeading", "featuredSubtitle", "catalogEyebrow", "catalogHeading",
+        "footerTitle", "footerSubtitle", "lifeStoryTitle", "lifeStorySubtitle",
+        "lifeStoryChapter1Title", "lifeStoryChapter1Body", "lifeStoryChapter2Title",
+        "lifeStoryChapter2Body", "lifeStoryChapter3Title", "lifeStoryChapter3Body",
+        "lifeStoryQuote", "greetingTitle", "greetingSubtitle", "greetingMessage",
+        "greetingHostSignature", "greetingVideoUrl", "greetingVideoCaption",
+        "assistantName", "voiceModelName", "voiceStylePrompt", "ownerPersonalityBio",
+        "signaturePhrases", "storeEmailAddress", "storeEmailSignature",
+        "shippingPolicySummary", "returnsPolicySummary", "autopilotEnabled",
+        "autopilotAutoApply", "updatedAt"
+      ]
+    },
+    "StoreProduct": {
+      "title": "StoreProduct",
+      "description": "Owner-managed, AI-added, or wholesaler-imported catalog product displayed in the storefront.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subtitle": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "category": { "type": "string", "enum": ["Home Fragrance", "Textiles", "Leather Goods", "Tableware", "Apothecary", "Luxury Apparel", "Home Decor", "Gift Sets"] },
+        "basePrice": { "type": "number" },
+        "wholesaleCost": { "type": "number" },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "sku": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "editionNote": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "image": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "imageAlt": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "careNote": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "dimensions": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "stock": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "subtitle", "category", "basePrice", "wholesaleCost",
+        "supplierName", "sku", "editionNote", "image", "imageAlt", "description",
+        "careNote", "dimensions", "stock", "active", "createdAt", "updatedAt"
+      ]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Private owner bookkeeping entry covering sales, wholesale purchase orders, operating expenses, and tax payments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryType": { "type": "string", "enum": ["sale", "wholesale_po", "expense", "tax_payment"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "amount": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "counterparty": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "referenceCode": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "dateLabel": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["recorded", "reconciled", "ordered", "received"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "entryType", "category", "description", "amount", "taxAmount", "counterparty", "referenceCode", "dateLabel", "status", "createdAt", "updatedAt"]
+    },
+    "BusinessConfig": {
+      "title": "BusinessConfig",
+      "description": "Private owner settings for tax rates, legal business readiness checklist, and daily operations desk.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "legalBusinessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "entityType": { "type": "string", "enum": ["Sole Proprietorship", "LLC", "S-Corp", "Partnership"] },
+        "businessPhone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "businessEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "salesTaxRate": { "type": "number" },
+        "incomeTaxReserveRate": { "type": "number" },
+        "completedStepIds": { "type": "array" },
+        "stepNotesSummary": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "dailyTasks": { "type": "array" },
+        "completedTaskIds": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "legalBusinessName", "entityType", "businessPhone", "businessEmail", "salesTaxRate", "incomeTaxReserveRate", "completedStepIds", "stepNotesSummary", "dailyTasks", "completedTaskIds", "updatedAt"]
+    },
+    "CommsLog": {
+      "title": "CommsLog",
+      "description": "Private owner phone call logs and SMS/email customer and wholesaler messages.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channel": { "type": "string", "enum": ["phone", "sms", "email", "internal"] },
+        "direction": { "type": "string", "enum": ["outbound", "inbound"] },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "contactHandle": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "roleTag": { "type": "string", "enum": ["Customer", "Wholesaler", "Carrier", "Advisor", "Team"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "durationSec": { "type": "number" },
+        "status": { "type": "string", "enum": ["sent", "logged", "follow_up", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "channel", "direction", "contactName", "contactHandle", "roleTag", "subject", "body", "durationSec", "status", "createdAt", "updatedAt"]
+    },
+    "StoreEmail": {
+      "title": "StoreEmail",
+      "description": "Built-in store email message covering customer inquiries, styling requests, returns, gift cards, and owner replies.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "folder": { "type": "string", "enum": ["inbox", "sent", "draft", "archived"] },
+        "category": { "type": "string", "enum": ["customer_inquiry", "styling_request", "return_exchange", "gift_card", "wholesale", "newsletter"] },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fromEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "toEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "read": { "type": "boolean" },
+        "aiDrafted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "folder", "category", "fromName", "fromEmail", "toEmail", "subject", "body", "read", "aiDrafted", "createdAt", "updatedAt"]
+    },
+    "AutopilotLog": {
+      "title": "AutopilotLog",
+      "description": "Owner-only audit log of autonomous AI website updates, catalog additions, and store optimizations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "directive": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "actionsCount": { "type": "number" },
+        "applied": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "directive", "summary", "actionsCount", "applied", "createdAt"]
+    },
+    "CustomerSubscription": {
+      "title": "CustomerSubscription",
+      "description": "Google-verified customer sign-up and membership subscription record gating the customer storefront.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "planId": { "type": "string", "enum": ["classic", "collector", "patron"] },
+        "status": { "type": "string", "enum": ["active", "paused", "cancelled"] },
+        "marketingOptIn": { "type": "boolean" },
+        "googleVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "planId", "status", "marketingOptIn", "googleVerified", "createdAt", "updatedAt"]
+    },
+    "EmployeeAccount": {
+      "title": "EmployeeAccount",
+      "description": "Separate employee Google sign-up and Owner-approved team access pass record (always starts as pending).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "department": { "type": "string", "enum": ["Concierge", "Fulfillment", "Inventory", "Editorial", "Operations"] },
+        "requestedRole": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "shiftNote": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "accessTier": { "type": "string", "enum": ["associate_pass", "lead_pass", "training_pass"] },
+        "status": { "type": "string", "enum": ["pending", "active", "suspended"] },
+        "ownerNote": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "googleVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "department", "requestedRole", "shiftNote", "accessTier", "status", "ownerNote", "googleVerified", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile containing email, rewards balance, membership plan, and opt-in toggles."
+    },
+    "/users/{userId}/linkedApps/{appId}": {
+      "schema": { "$ref": "#/entities/LinkedApp" },
+      "description": "Customer-linked external social and media apps (Facebook, YouTube Premium, Instagram, TikTok) scoped strictly to the user or owner."
+    },
+    "/users/{userId}/paymentMethods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "PCI-safe vaulted customer payment method references (token, brand, last4, expiry, billing ZIP) scoped strictly to the customer or owner."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted employee/admin role markers used for RBAC verification."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer purchase orders scoped strictly to ownerId or admin."
+    },
+    "/layaway/{planId}": {
+      "schema": { "$ref": "#/entities/LayawayPlan" },
+      "description": "Customer layaway installment reservations scoped strictly to ownerId or admin."
+    },
+    "/giveawayEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/GiveawayEntry" },
+      "description": "Customer seasonal giveaway entries scoped strictly to ownerId or admin."
+    },
+    "/eventRsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/EventRsvp" },
+      "description": "Customer workshop/event RSVPs scoped strictly to ownerId or admin."
+    },
+    "/newsletter/{subId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscription" },
+      "description": "Newsletter opt-in records isolated to ownerId or admin."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Publicly readable journal articles writable only by staff/admin."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CommunityEvent" },
+      "description": "Publicly readable community events writable only by staff/admin."
+    },
+    "/knowledgeNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/KnowledgeNote" },
+      "description": "Shared learning notes for the Lynelle AI assistant and community learning library."
+    },
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Publicly readable storefront CMS text boxes, voice/personality settings, store policies, Our Life Story, and Store Video & Greeting configuration; writable only by owner/admin."
+    },
+    "/storeProducts/{productId}": {
+      "schema": { "$ref": "#/entities/StoreProduct" },
+      "description": "Publicly readable owner-curated, AI-added, and wholesaler-imported store products; writable only by owner/admin."
+    },
+    "/ledgerEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Strictly owner-only bookkeeping, wholesale purchase orders, expenses, and tax ledger entries."
+    },
+    "/businessConfig/{docId}": {
+      "schema": { "$ref": "#/entities/BusinessConfig" },
+      "description": "Strictly owner-only business tax rates, legal readiness checklist, and daily operations tasks."
+    },
+    "/commsLog/{logId}": {
+      "schema": { "$ref": "#/entities/CommsLog" },
+      "description": "Strictly owner-only business phone call log and SMS/email messaging records."
+    },
+    "/storeEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/StoreEmail" },
+      "description": "Built-in store email inbox, sent messages, and AI-drafted replies. Customers may submit verified inbox inquiries; only the owner/admin can read, list, reply, or manage emails."
+    },
+    "/autopilotLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AutopilotLog" },
+      "description": "Strictly owner-only audit history of autonomous AI store updates and self-management actions."
+    },
+    "/customerSubscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/CustomerSubscription" },
+      "description": "Google-verified customer sign-up and subscription gate isolated strictly to self or owner."
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/EmployeeAccount" },
+      "description": "Separate employee Google sign-ups and team access passes. New requests default strictly to pending; only the owner can approve, suspend, or change pass tier."
+    }
+  }
+}
