@@ -1,10 +1,21 @@
 import type {
   BusinessConfig,
   CommsLogItem,
+  JobApplicationRecord,
+  JobPostingRecord,
   LedgerEntry,
   LegalLaunchStep,
+  NotificationPreferences,
+  PayrollEntryRecord,
   SiteContent,
+  StaffShiftRecord,
+  StoreCommentRecord,
+  StoreDocumentRecord,
+  StoreNotification,
+  StorePolicyRule,
+  VoicemailRecord,
   WholesaleCatalogItem,
+  WholesaleOrderRecord,
   WholesalerSupplier,
 } from '../types';
 import { HERO_IMAGE } from './seedData';
@@ -56,7 +67,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   voiceStylePrompt:
     'Warm, heartfelt, unhurried, refined luxury boutique host speaking with genuine personal care and quiet confidence',
   ownerPersonalityBio:
-    'Devoted husband and founder of S.S. Whitmins Company. Warm, respectful, deeply family-oriented, proud of honest heirloom craftsmanship, attentive to every guest like a cherished friend visiting our home.',
+    'Devoted wife, Founder, and bold Lady Boss of S.S. Whitmins Company. Sassy, fiery, confident executive paired with old-school aristocratic hospitality, proud of honest heirloom craftsmanship, and devoted to building a multi-generational empire with her wife Sherese.',
   signaturePhrases:
     'Welcome into the house of S.S. Whitmins; Every rare treasure is chosen with devotion; Take your time—we are honored to serve you.',
   storeEmailAddress: 'concierge@sswhitmins.com',
@@ -617,3 +628,505 @@ export const SEED_AUTOPILOT_LOGS = [
     createdAtLabel: 'Initial Setup',
   },
 ];
+
+export const SEED_WHOLESALE_ORDERS: WholesaleOrderRecord[] = [
+  {
+    id: 'wpo-seed-1',
+    requestedByUid: 'owner-seed',
+    requestedByName: 'S.S. Whitmins Studio',
+    supplierName: 'Atelier Verve Home Wholesale',
+    sku: 'AV-CND-204',
+    productTitle: 'Midnight Amber & Oud Apothecary Candle',
+    category: 'Home Fragrance',
+    quantity: 12,
+    wholesaleUnitCost: 26,
+    retailPrice: 74,
+    totalWholesaleCost: 312,
+    status: 'received',
+    createdAtLabel: 'Dec 10, 2026',
+  },
+  {
+    id: 'wpo-seed-2',
+    requestedByUid: 'owner-seed',
+    requestedByName: 'S.S. Whitmins Studio',
+    supplierName: 'Heritage Flax & Mill Direct',
+    sku: 'HF-LIN-409',
+    productTitle: 'Stonewashed Belgian Linen Table Runner',
+    category: 'Textiles',
+    quantity: 8,
+    wholesaleUnitCost: 34,
+    retailPrice: 92,
+    totalWholesaleCost: 272,
+    status: 'in_transit',
+    createdAtLabel: 'Dec 23, 2026',
+  },
+];
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
+  browserAlertsEnabled: false,
+  soundChimeEnabled: true,
+  lowStockThreshold: 8,
+  notifyOnOrders: true,
+  notifyOnTimeOff: true,
+  notifyOnComments: true,
+  notifyOnPayroll: true,
+};
+
+export const SEED_NOTIFICATIONS: StoreNotification[] = [
+  {
+    id: 'notif-seed-1',
+    recipientRole: 'owner',
+    recipientUid: 'owner-seed',
+    category: 'stock',
+    title: 'Low Stock Alert · Belgian Linen Throw',
+    message: 'Inventory is running low. Open Wholesale Sourcing or click +10 Stock to replenish.',
+    targetTab: 'wholesale',
+    read: false,
+    createdAtLabel: 'Today · 9:15 AM',
+  },
+  {
+    id: 'notif-seed-2',
+    recipientRole: 'owner',
+    recipientUid: 'owner-seed',
+    category: 'leave',
+    title: 'Time-Off Request Ready for Review',
+    message: 'Review upcoming calendar shifts, sick days, and PTO requests under Schedule & Payroll.',
+    targetTab: 'schedule_payroll',
+    read: false,
+    createdAtLabel: 'Today · 8:40 AM',
+  },
+  {
+    id: 'notif-seed-3',
+    recipientRole: 'owner',
+    recipientUid: 'owner-seed',
+    category: 'funding',
+    title: 'Missouri Renewal & School Grant Reminder',
+    message: 'Check Missouri Statement of No Tax Due and Youth Retail Partnership steps in Missouri Legal & Funding.',
+    targetTab: 'missouri',
+    read: true,
+    createdAtLabel: 'Yesterday',
+  },
+  {
+    id: 'notif-seed-4',
+    recipientRole: 'all_staff',
+    recipientUid: 'all',
+    category: 'staff',
+    title: 'Welcome to S.S. Whitmins Employee Shift Portal',
+    message: 'Review the Training Video Guide, check your calendar shifts, and keep packing standards verified.',
+    targetTab: 'guide',
+    read: false,
+    createdAtLabel: 'Today',
+  },
+];
+
+export const SEED_STAFF_SHIFTS: StaffShiftRecord[] = [
+  {
+    id: 'shift-seed-1',
+    employeeUid: 'staff-sample-1',
+    employeeName: 'Jordan Vance (Fulfillment Lead)',
+    dateIso: '2026-12-28',
+    startTime: '09:00',
+    endTime: '17:00',
+    roleTitle: 'Order Packing & Wholesale Receiving',
+    shiftType: 'scheduled',
+    approvalStatus: 'scheduled',
+    reasonNote: 'Morning packing sweep + receiving Atelier Verve shipment',
+    hoursPlanned: 8,
+    createdAtLabel: 'Dec 28, 2026',
+  },
+  {
+    id: 'shift-seed-2',
+    employeeUid: 'staff-sample-2',
+    employeeName: 'Elena Brooks (Client Care)',
+    dateIso: '2026-12-29',
+    startTime: '10:00',
+    endTime: '16:00',
+    roleTitle: 'Gift Concierge & VIP Calls',
+    shiftType: 'scheduled',
+    approvalStatus: 'scheduled',
+    reasonNote: 'Customer inquiries & gift note handwriting',
+    hoursPlanned: 6,
+    createdAtLabel: 'Dec 29, 2026',
+  },
+  {
+    id: 'shift-seed-3',
+    employeeUid: 'staff-sample-2',
+    employeeName: 'Elena Brooks (Client Care)',
+    dateIso: '2027-01-03',
+    startTime: '09:00',
+    endTime: '17:00',
+    roleTitle: 'Requested Day Off (Family Appointment)',
+    shiftType: 'pto_day_off',
+    approvalStatus: 'pending_request',
+    reasonNote: 'Requesting personal day off; willing to trade for Saturday shift.',
+    hoursPlanned: 8,
+    createdAtLabel: 'Jan 03, 2027',
+  },
+];
+
+export const SEED_PAYROLL_ENTRIES: PayrollEntryRecord[] = [
+  {
+    id: 'pay-seed-1',
+    employeeUid: 'staff-sample-1',
+    employeeName: 'Jordan Vance',
+    periodLabel: 'Dec 01 – Dec 15, 2026',
+    hoursWorked: 64,
+    hourlyRate: 21,
+    grossPay: 1344,
+    taxWithholding: 196.22,
+    employerTaxEstimate: 102.82,
+    netPay: 1147.78,
+    paymentMethod: 'Direct Deposit',
+    status: 'paid',
+    payDate: '2026-12-18',
+    notes: 'Includes year-end holiday rush fulfillment hours.',
+  },
+];
+
+export const SEED_STORE_COMMENTS: StoreCommentRecord[] = [
+  {
+    id: 'cmt-seed-1',
+    authorUid: 'cust-seed-1',
+    authorName: 'Camille Laurent',
+    authorRole: 'customer',
+    topic: 'Boutique Experience',
+    productTitle: 'Velvet Nightfall Stoneware Candle',
+    rating: 5,
+    body: 'The navy honeycomb wrapping and handwritten note made our anniversary gift unforgettable. The 24-hour voice concierge helped me pick the perfect scent.',
+    ownerReply: 'Thank you so much, Camille! We are honored to wrap every family milestone with care.',
+    approved: true,
+    createdAtLabel: 'Dec 22, 2026',
+  },
+  {
+    id: 'cmt-seed-2',
+    authorUid: 'staff-sample-1',
+    authorName: 'Jordan Vance (Fulfillment)',
+    authorRole: 'employee',
+    topic: 'Team Shift Note',
+    productTitle: 'Stonewashed Belgian Linen Table Runner',
+    rating: 5,
+    body: 'Guests are asking for matching ivory napkin sets with the table runner—placed an 8-unit restock note so our catalog stays ready.',
+    ownerReply: 'Great observation Jordan—thank you for keeping the table collection stocked!',
+    approved: true,
+    createdAtLabel: 'Dec 24, 2026',
+  },
+];
+
+export const DEFAULT_PHONE_IVR_GREETING =
+  'Thank you for calling The Lynelle Collection by S.S. Whitmins Company. Press 1 for Customer Support & Order Status, 2 for Gift Concierge & Layaway Reservations, 3 for Wholesale & Maker Partnerships, 4 for Store Careers & Instant AI Interviews, or 0 to leave a direct voicemail for the Owner.';
+
+export const SEED_JOB_POSTINGS: JobPostingRecord[] = [
+  {
+    id: 'job-store-manager',
+    title: 'Boutique Store Manager',
+    department: 'Operations',
+    employmentType: 'Full-Time',
+    payRange: '$54,000 – $68,000 / yr + quarterly store bonus',
+    location: 'Kansas City / Hybrid Studio & Operations',
+    summary:
+      'Lead daily boutique operations, supervise associate shifts & payroll readiness, oversee catalog inventory, and uphold signature S.S. Whitmins family hospitality.',
+    responsibilities:
+      'Run morning store checklist, manage associate schedules and time-off coverage, oversee wholesale receiving, resolve VIP client inquiries, and review weekly profit & stock reports.',
+    requirements:
+      '2+ years retail or studio leadership, organized scheduling habits, warm phone & written guest etiquette, and comfort coordinating inventory.',
+    adHeadline: 'NOW HIRING: Boutique Store Manager — Lead The Lynelle Collection (S.S. Whitmins Co.)',
+    adSocialCopy:
+      'HELP WANTED · Boutique Store Manager ($54K–$68K + Bonus)\nS.S. Whitmins Company is expanding The Lynelle Collection and seeking a warm, organized Store Manager to lead daily operations, scheduling, inventory, and VIP hospitality.\n\nApply & complete your instant 5-minute AI Interview right inside our app today!',
+    adJobBoardCopy:
+      'Boutique Store Manager — The Lynelle Collection by S.S. Whitmins Company\nPay: $54,000–$68,000/yr + performance bonus\nType: Full-Time | Operations Leadership\n\nResponsibilities:\n• Oversee daily store operations, order fulfillment SLA, and white-glove gift presentation\n• Coordinate staff work schedules, onboarding, and weekly inventory restock orders\n• Lead boutique client concierge phone & email care\n\nApply in 2 minutes and complete your instant guided AI interview directly in our Careers portal.',
+    adShortSmsCopy:
+      'HELP WANTED: The Lynelle Collection (S.S. Whitmins Co.) is hiring a Boutique Store Manager ($54k-$68k + bonus). Apply & do your quick AI interview in-app now!',
+    aiInterviewPrompt:
+      'Evaluate leadership maturity, retail inventory discipline, handling employee shift call-outs, calming upset customers, and maintaining heirloom quality standards.',
+    status: 'open',
+    featured: true,
+    createdAtLabel: 'Dec 27, 2026',
+  },
+  {
+    id: 'job-fulfillment-associate',
+    title: 'Fulfillment & Gift Packaging Specialist',
+    department: 'Fulfillment',
+    employmentType: 'Part-Time',
+    payRange: '$19 – $23 / hr',
+    location: 'Studio Fulfillment Desk (On-Site)',
+    summary:
+      'Wrap heirloom candles, tableware, and linen gifts with precision, process outgoing parcels, and log restock counts.',
+    responsibilities:
+      'Verify gift messages and monogram notes, pack fragile stoneware safely, print labels, and update wholesale PO receiving.',
+    requirements:
+      'Strong attention to detail, ability to lift up to 25 lbs, reliable punctuality, and pride in presentation.',
+    adHeadline: 'HELP WANTED: Fulfillment & Gift Packaging Specialist ($19–$23/hr)',
+    adSocialCopy:
+      'HELP WANTED · Gift Packaging & Fulfillment Specialist ($19–$23/hr)\nLove creating unforgettable unboxing experiences? Join The Lynelle Collection fulfillment desk—apply & interview inside our Careers tab in minutes.',
+    adJobBoardCopy:
+      'Fulfillment & Gift Packaging Specialist — S.S. Whitmins Company\nPay: $19–$23/hr (Part-Time, flexible morning blocks)\nIdeal for detail-oriented makers and hospitality-minded associates.',
+    adShortSmsCopy:
+      'S.S. Whitmins Co. is hiring a Fulfillment & Gift Packaging Specialist ($19-$23/hr). Apply & complete your AI interview online today!',
+    aiInterviewPrompt:
+      'Assess attention to detail, fragile packing judgment, speed under holiday volume, and teamwork reliability.',
+    status: 'open',
+    featured: true,
+    createdAtLabel: 'Dec 27, 2026',
+  },
+  {
+    id: 'job-client-concierge',
+    title: 'Client Care & Layaway Concierge',
+    department: 'Concierge',
+    employmentType: 'Flexible Remote',
+    payRange: '$20 – $25 / hr + commission on VIP gifting',
+    location: 'Remote / Phone & Store Desk',
+    summary:
+      'Answer store phone extensions, guide guests with interest-free layaway reservations, follow up on voicemails, and curate personal gift sets.',
+    responsibilities:
+      'Respond warmly to incoming phone & voicemail inquiries, assist with corporate gifting, and log customer notes.',
+    requirements:
+      'Clear phone voice, empathetic listening, written polish, and comfort navigating boutique order tools.',
+    adHeadline: 'NOW HIRING: Remote Client Care & Layaway Concierge ($20–$25/hr)',
+    adSocialCopy:
+      'HELP WANTED · Client Care & Gift Concierge ($20–$25/hr)\nFlexible phone & guest hospitality role helping families celebrate milestones with The Lynelle Collection.',
+    adJobBoardCopy:
+      'Client Care & Layaway Concierge — The Lynelle Collection\nPay: $20–$25/hr + VIP commission\nAnswer incoming extensions, follow up on store voicemails, and guide layaway reservations.',
+    adShortSmsCopy:
+      'Hiring Client Care & Layaway Concierge ($20-$25/hr, remote-friendly) at The Lynelle Collection. Apply & interview in-app!',
+    aiInterviewPrompt:
+      'Test phone empathy, upselling without pressure, layaway policy clarity, and handling high-urgency delivery voicemails.',
+    status: 'open',
+    featured: false,
+    createdAtLabel: 'Dec 26, 2026',
+  },
+];
+
+export const SEED_JOB_APPLICATIONS: JobApplicationRecord[] = [
+  {
+    id: 'app-seed-mgr-1',
+    applicantUid: 'applicant-sample-1',
+    jobId: 'job-store-manager',
+    jobTitle: 'Boutique Store Manager',
+    applicantName: 'Marcus Vance-Hollis',
+    applicantEmail: 'marcus.hollis@example.com',
+    phone: '(816) 555-0192',
+    cityState: 'Kansas City, MO',
+    availability: 'Full-Time · Available Immediately (Mon–Sat flexible)',
+    desiredPay: '$60,000 / yr',
+    yearsExperience: 5,
+    experienceSummary:
+      'Managed a 9-person home goods & fragrance boutique for 4 years; reduced stockouts by 34% and trained seasonal DECA student interns.',
+    whyLynelle:
+      'Inspired by the devotion behind S.S. Whitmins Company and want to build a disciplined, joyful boutique operation that scales sustainably.',
+    stage: 'ai_interviewed',
+    aiScore: 91,
+    aiRecommendation: 'Strong Hire — Ready for Owner Call',
+    aiSummary:
+      'Demonstrated strong command of inventory par levels, calm conflict resolution on missed deliveries, and genuine warmth toward staff scheduling. Minor follow-up: confirm Saturday opening availability during peak Q4 weekends.',
+    aiTranscript:
+      'Interviewer: Welcome Marcus! Can you share how you handle an employee calling out sick 90 minutes before store opening during a busy gift weekend?\nCandidate: I keep a cross-trained coverage call list ready, step into packing myself for the morning rush, and send calm proactive updates so customers never feel a delay.\nInterviewer: How do you decide when to reorder bestsellers before cash gets tight?\nCandidate: I track 14-day sell-through against lead time and negotiate 30-day Net terms on proven core SKUs while keeping seasonal trials lean.',
+    ownerNotes: 'Standout AI interview score. Ready for live phone screen.',
+    hiredAccessTier: 'lead_pass',
+    createdAtLabel: 'Dec 27, 2026',
+  },
+];
+
+export const SEED_STORE_DOCUMENTS: StoreDocumentRecord[] = [
+  {
+    id: 'doc-mo-llc',
+    ownerId: 'owner-seed',
+    title: 'Missouri LLC Articles of Organization & EIN Confirmation (SS4)',
+    folder: 'Formation & Legal',
+    fileName: 'SS_Whitmins_MO_LLC_Formation_Packet.pdf',
+    mimeType: 'application/pdf',
+    fileSizeBytes: 248000,
+    fileUrl: '',
+    referenceNumber: 'LC-MO-2026-00419',
+    expirationDate: '2027-12-31',
+    status: 'active',
+    notes: 'Master formation filing for S.S. Whitmins Company LLC. Keep accessible for bank, SBA microloan, and wholesale vendor verification.',
+    sharedWithStaff: false,
+    createdAtLabel: 'Dec 15, 2026',
+  },
+  {
+    id: 'doc-mo-tax-2643',
+    ownerId: 'owner-seed',
+    title: 'Missouri Form 2643 Sales & Use Tax Registration + Resale Certificate',
+    folder: 'Tax & IRS/MO',
+    fileName: 'MO_DOR_2643_Resale_Exemption_Cert.pdf',
+    mimeType: 'application/pdf',
+    fileSizeBytes: 184500,
+    fileUrl: '',
+    referenceNumber: 'MO-TAX-883412',
+    expirationDate: '2027-06-30',
+    status: 'active',
+    notes: 'Required by wholesalers to buy inventory tax-exempt for resale.',
+    sharedWithStaff: false,
+    createdAtLabel: 'Dec 18, 2026',
+  },
+  {
+    id: 'doc-staff-handbook',
+    ownerId: 'owner-seed',
+    title: 'S.S. Whitmins Employee Handbook, Gift Packing & Opening SOP',
+    folder: 'SOPs & Training',
+    fileName: 'Lynelle_Staff_Packing_And_Hospitality_SOP.pdf',
+    mimeType: 'application/pdf',
+    fileSizeBytes: 312000,
+    fileUrl: '',
+    referenceNumber: 'SOP-2026-V2',
+    expirationDate: '2027-12-31',
+    status: 'active',
+    notes: 'Step-by-step associate guide for navy honeycomb wrapping, stoneware cushioning, layaway intake, and phone etiquette.',
+    sharedWithStaff: true,
+    createdAtLabel: 'Dec 22, 2026',
+  },
+  {
+    id: 'doc-liability-insurance',
+    ownerId: 'owner-seed',
+    title: 'Commercial General Liability & Inventory Insurance Policy',
+    folder: 'Insurance & Leases',
+    fileName: 'SS_Whitmins_Commercial_Policy_2026.pdf',
+    mimeType: 'application/pdf',
+    fileSizeBytes: 425000,
+    fileUrl: '',
+    referenceNumber: 'POL-CGL-99201',
+    expirationDate: '2027-01-31',
+    status: 'needs_renewal',
+    notes: 'Annual policy renewal quote review due 14 days before expiration.',
+    sharedWithStaff: false,
+    createdAtLabel: 'Dec 10, 2026',
+  },
+];
+
+export const SEED_VOICEMAILS: VoicemailRecord[] = [
+  {
+    id: 'vm-seed-1',
+    callerUid: 'guest-caller-1',
+    callerName: 'Claire Montgomery',
+    callerPhone: '(816) 555-0148',
+    callerEmail: 'claire.montgomery@example.com',
+    extension: 'gifting_layaway',
+    urgency: 'high',
+    subject: 'Custom 18-Box Anniversary Gift Order',
+    transcript:
+      'Hello S.S. Whitmins Concierge! I am calling from our family reunion committee—we would love to reserve 18 of the Velvet Nightfall Candles and handwritten cards on layaway for January 15th. Please call me back at (816) 555-0148 when your line opens.',
+    audioUrl: '',
+    durationSec: 34,
+    status: 'new',
+    ownerNotes: 'High-value custom gifting lead (~$1,224). Call back with wholesale stock check.',
+    createdAtLabel: 'Dec 27, 2026 · 10:14 AM',
+  },
+  {
+    id: 'vm-seed-2',
+    callerUid: 'guest-caller-2',
+    callerName: 'Devon Ortiz',
+    callerPhone: '(913) 555-0177',
+    callerEmail: 'devon.ortiz@example.com',
+    extension: 'hiring_careers',
+    urgency: 'normal',
+    subject: 'Follow-up on Boutique Store Manager Help Wanted Ad',
+    transcript:
+      'Hi! I saw your Store Manager Help Wanted posting and just finished my AI interview in the Careers tab. Wanted to introduce myself by voice too and confirm my availability starting next Monday.',
+    audioUrl: '',
+    durationSec: 22,
+    status: 'new',
+    ownerNotes: 'Check Hiring Center for Marcus/Devon comparison.',
+    createdAtLabel: 'Dec 27, 2026 · 11:40 AM',
+  },
+];
+
+export const SEED_POLICY_HANDBOOK: StorePolicyRule[] = [
+  {
+    id: 'pol-safety-lifting',
+    category: 'Safety Guidelines',
+    code: 'SAF-101',
+    title: 'Boutique Packing Station, Ergonomics & Fragile Ware Safety',
+    appliesTo: 'All Staff & Public',
+    summary:
+      'Every associate and seasonal youth intern must follow OSHA safe lifting and stoneware/glass handling standards when unpacking wholesale freight or wrapping parcels.',
+    bulletRules: [
+      'Never lift cartons over 25 lbs alone; break down wholesale boxes on floor level or request a two-person team lift.',
+      'Wear cut-resistant utility gloves only when using safety-retractable box cutters; always cut away from your body.',
+      'Keep emergency exit aisles, stairs, and fire extinguishers 100% clear of empty corrugated cartons and honeycomb wrap.',
+      'Wrap all stoneware tea services and candle vessels in dual-layer fluted cushioning before sealing.'
+    ],
+    ownerNote: 'Inspect packing blade guards every Monday morning during the opening checklist.'
+  },
+  {
+    id: 'pol-safety-fragrance',
+    category: 'Safety Guidelines',
+    code: 'SAF-102',
+    title: 'Botanical Candle, Essential Oil & Studio Fire Safety',
+    appliesTo: 'All Staff & Public',
+    summary:
+      'Strict climate control, storage clearance, and open-flame demonstration rules for apothecary and fragrance inventory.',
+    bulletRules: [
+      'Tester candles may only be lit at attended stone display trays—never leave a flame unattended or within 18 inches of linen textiles.',
+      'Keep ABC dry-chemical fire extinguisher inspected monthly and clearly marked behind the packaging counter.',
+      'Label any essential-oil skin contact spills cleanly and wash immediately with mild soap & cool water.',
+      'In severe weather or tornado warnings, pause deliveries immediately and shelter at interior lowest level.'
+    ],
+    ownerNote: 'First-aid cabinet & emergency contact sheet posted beside packing station and in Store Files Cabinet.'
+  },
+  {
+    id: 'pol-emp-conduct',
+    category: 'Employee Rules & Conduct',
+    code: 'EMP-201',
+    title: 'Attendance, Shift Scheduling, Sick Days & PTO Notice',
+    appliesTo: 'All Employees',
+    summary:
+      'Clear expectations for clocking in on time, requesting time off via the Work Schedule tab, and notifying management for unexpected illness.',
+    bulletRules: [
+      'Arrive or log into the Employee Portal at least 10 minutes before your scheduled shift start.',
+      'Routine PTO / Days Off must be submitted in the Employee Portal → Schedule tab at least 7 days in advance.',
+      'For unexpected sick days, submit a Sick Day notice in-app AND call/leave a voicemail on Extension 0 at least 2 hours before shift opening.',
+      'Never share passcodes, owner credentials, customer payment tokens, or private payroll details outside authorized portal tools.'
+    ],
+    ownerNote: 'Pending sick/PTO requests alert the Owner notification feed automatically.'
+  },
+  {
+    id: 'pol-emp-hospitality',
+    category: 'Employee Rules & Conduct',
+    code: 'EMP-202',
+    title: 'S.S. Whitmins Family Hospitality, Dress & Phone Etiquette',
+    appliesTo: 'All Employees',
+    summary:
+      'How every associate answers the store telephone system, greets visitors, and upholds the devotion of The Lynelle Collection.',
+    bulletRules: [
+      'Answer every incoming call or callback voicemail with: "Thank you for calling The Lynelle Collection by S.S. Whitmins Company, how may we care for you today?"',
+      'Zero tolerance for discrimination, harassment, profanity, or disrespectful speech toward customers, fellow staff, or youth interns.',
+      'Attire must remain neat, fragrance-moderate, and closed-toe footwear is required inside fulfillment/packing zones.',
+      'All public product feedback or team shift comments must remain constructive and factual.'
+    ],
+    ownerNote: 'Review Employee Training Guide inside the Portal before first solo shift.'
+  },
+  {
+    id: 'pol-reg-legal',
+    category: 'Rules & Regulations',
+    code: 'REG-301',
+    title: 'Missouri Labor, Youth Intern Safeguards & Tax Compliance',
+    appliesTo: 'Management & Youth Interns',
+    summary:
+      'Binding federal and Missouri retail regulations governing wage/hour accuracy, DECA/FBLA student worker limits, and Form 2643 sales tax handling.',
+    bulletRules: [
+      'Missouri Youth Labor Compliance: Workers under age 18 never operate box crushers, ladders above 6 ft, or work outside permitted school-week curfews.',
+      'Accurate timekeeping is mandatory: every hour worked must be recorded in Payroll before bi-weekly tax withholding runs.',
+      'Wholesale tax-exempt purchases require valid MO Form 2643 Resale Certificate attached to the supplier invoice in Store Files.',
+      'Personal data, email addresses, and phone voicemails are never sold or shared with outside third-party ad networks.'
+    ],
+    ownerNote: 'Keep Form 2643, I-9/W-4 packets, and insurance policy updated inside Store Files & Paperwork.'
+  },
+  {
+    id: 'pol-store-customer',
+    category: 'Store & Customer Policies',
+    code: 'STR-401',
+    title: 'Shipping, Returns, Interest-Free Layaway & Rewards Program',
+    appliesTo: 'Customers & Staff',
+    summary:
+      'Official customer-facing and staff-enforced rules for order shipping windows, returns/exchanges, 0%-interest layaway plans, and Rewards points.',
+    bulletRules: [
+      'Fulfillment & Shipping: Confirmed orders pack within 24–48 business hours with tracking updated by fulfillment staff.',
+      'Returns & Exchanges: Unused items in original packaging qualify for exchange or store credit within 30 days (custom monogrammed items final unless damaged).',
+      'Interest-Free Layaway: Reservations lock inventory with 25% deposit and 0% interest across scheduled installments; cancellations forfeit restocking fee only if custom.',
+      'Rewards Card: Earned points are redeemable toward eligible catalog rewards; non-transferable and non-redeemable for cash.'
+    ],
+    ownerNote: 'Policy summaries sync automatically with the 24-Hour Lynelle AI Concierge.'
+  }
+];
+
+

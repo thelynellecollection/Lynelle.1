@@ -345,3 +345,87 @@ export const MISSOURI_LAWYER_DIRECTORIES: MissouriLegalDirectory[] = [
       'Matches you at zero cost with experienced retail and legal-compliance mentors to prepare your questions before meeting a Missouri attorney or lender.',
   },
 ];
+
+export const SCHOOL_FOUNDATION_PROGRAMS = [
+  {
+    id: 'mo-deca',
+    programName: 'Missouri DECA High School Retail & Marketing Partnership',
+    organization: 'Missouri DECA (DESE Career & Technical Education)',
+    studentLevel: 'High School (DECA / FBLA)' as const,
+    region: 'Statewide Missouri High Schools & Career Centers',
+    costToBusiness: '$0 to mentor or host projects · Optional paid internship',
+    benefitSummary:
+      'Partner with local high school marketing students on real packaging designs, seasonal merchandising, social outreach projects, or supervised part-time work-based learning.',
+    actionSteps: [
+      'Contact your nearest Missouri high school business/marketing teacher or district CTE coordinator.',
+      'Offer a real S.S. Whitmins brand brief (e.g., holiday gift box styling or online boutique showcase).',
+      'Enroll students who join paid roles into the Employee Portal with the Training & SOP Pass.',
+    ],
+    portalUrl: 'https://www.missourideca.org/',
+  },
+  {
+    id: 'mo-fbla',
+    programName: 'Missouri FBLA (Future Business Leaders of America)',
+    organization: 'Missouri FBLA-PBL',
+    studentLevel: 'High School (DECA / FBLA)' as const,
+    region: 'Middle Schools, High Schools & Colleges across Missouri',
+    costToBusiness: '$0 Guest Speaker / Project Judge · Scholarship Sponsor Optional',
+    benefitSummary:
+      'Mentor future entrepreneurs, judge regional student competitions, and build a community-rooted reputation for S.S. Whitmins Company while inspiring young founders.',
+    actionSteps: [
+      'Register as a Missouri FBLA local chapter community business advisor or virtual guest speaker.',
+      'Share your founder story from "Our Life Story" to teach students resilience and family business ethics.',
+      'Offer shadowing hours or youth holiday packing workshops under adult supervision.',
+    ],
+    portalUrl: 'https://missourifbla.org/',
+  },
+  {
+    id: 'mo-cte-wbl',
+    programName: 'Missouri CTE Work-Based Learning & Youth Apprenticeships',
+    organization: 'Missouri Department of Elementary & Secondary Education (DESE)',
+    studentLevel: 'State CTE Internship' as const,
+    region: 'Statewide Missouri School Districts & Technical Centers',
+    costToBusiness: 'State apprenticeship & workforce training grants may offset wages',
+    benefitSummary:
+      'Official state framework connecting Missouri small businesses with supervised Career & Technical Education high school juniors/seniors and technical college students.',
+    actionSteps: [
+      'Confirm Missouri workers compensation/minor labor guidelines (Missouri Youth Employment Law under age 16 work certificates).',
+      'Assign each student to the "Training & SOP Pass" inside Owner Studio -> Team & Subscribers.',
+      'Check Missouri Return Strong / Apprentice Missouri incentives for wage reimbursement grants.',
+    ],
+    portalUrl: 'https://dese.mo.gov/college-career-readiness/career-education',
+  },
+  {
+    id: 'ja-missouri',
+    programName: 'Junior Achievement Entrepreneurship & Student Store Program',
+    organization: 'Junior Achievement of Greater St. Louis, Kansas City & Mid-Missouri',
+    studentLevel: 'Youth Entrepreneurship' as const,
+    region: 'St. Louis, Kansas City, Columbia & Statewide Virtual',
+    costToBusiness: '$0 Volunteer Mentoring · Community Foundation Partnership',
+    benefitSummary:
+      'Guide high school teams as they launch mini-businesses (JA Company Program) or host a "Give Back to Youth" seasonal gift collection where a percentage of proceeds funds student startup kits.',
+    actionSteps: [
+      'Apply as a local Small Business Volunteer Mentor with your regional Missouri JA office.',
+      'Use The Lynelle Collection USB Kit & Video Guide to demonstrate real e-commerce inventory and bookkeeping.',
+      'Document every community workshop in Business Books & Owner Log for grant applications.',
+    ],
+    portalUrl: 'https://www.juniorachievement.org/',
+  },
+  {
+    id: 'um-sbdc-students',
+    programName: 'Missouri University Small Business Clinic & Student Fellows',
+    organization: 'Missouri SBDC · MU / UMKC / Missouri State / WashU Business Programs',
+    studentLevel: 'College & University' as const,
+    region: 'Columbia, Kansas City, St. Louis, Springfield & Remote',
+    costToBusiness: '$0 Free Student Consulting Cohort · Paid Internships Eligible for Work-Study',
+    benefitSummary:
+      'College business, finance, and marketing students work a full semester for free under faculty supervision on your business plan, wholesale margins, loan pitch deck, and grant writing.',
+    actionSteps: [
+      'Request an intake with your regional Missouri SBDC advisor and ask about University Student Consulting Teams.',
+      'Export your Business Books CSV & Missouri Legal checklist status to give students clean baseline financials.',
+      'Use their completed pitch deck when applying to MOBUCK$, AltCap, Justine PETERSEN, or Amber Grants.',
+    ],
+    portalUrl: 'https://sbdc.missouri.edu/',
+  },
+];
+

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Calendar, Gift, X } from 'lucide-react';
 import type {
   BlogPost,
@@ -6,12 +6,16 @@ import type {
   EventRsvp,
   GiveawayEntry,
   MembershipPlanId,
+  Product,
+  StoreCommentRecord,
 } from '../types';
 import { ACTIVE_GIVEAWAY } from '../data/seedData';
 import { formatCurrency } from '../utils/commerce';
+import { StoreCommentsSection } from './StoreCommentsSection';
+import { ProgramsAndEventsPlanner } from './ProgramsAndEventsPlanner';
 
 interface CommunityViewProps {
-  initialTab?: 'events' | 'giveaway' | 'journal';
+  initialTab?: 'events' | 'giveaway' | 'journal' | 'comments' | 'explore';
   events: CommunityEvent[];
   rsvps: EventRsvp[];
   onRsvpEvent: (event: CommunityEvent) => Promise<void>;
@@ -19,6 +23,21 @@ interface CommunityViewProps {
   planId: MembershipPlanId;
   onEnterGiveaway: () => Promise<void>;
   blogPosts: BlogPost[];
+  comments: StoreCommentRecord[];
+  products: Product[];
+  isSignedIn: boolean;
+  isOwnerOrStaff?: boolean;
+  defaultAuthorName: string;
+  onSubmitComment: (input: {
+    authorRole: 'customer' | 'employee';
+    authorName: string;
+    topic: StoreCommentRecord['topic'];
+    productTitle: string;
+    rating: number;
+    body: string;
+  }) => Promise<void>;
+  onCreateEvent?: (event: Omit<CommunityEvent, 'id' | 'authorId'>) => Promise<void>;
+  onRequireSignIn: () => void;
   feedback: string;
 }
 
@@ -31,10 +50,24 @@ export function CommunityView({
   planId,
   onEnterGiveaway,
   blogPosts,
+  comments,
+  products,
+  isSignedIn,
+  isOwnerOrStaff = false,
+  defaultAuthorName,
+  onSubmitComment,
+  onCreateEvent,
+  onRequireSignIn,
   feedback,
 }: CommunityViewProps) {
-  const [tab, setTab] = useState<'events' | 'giveaway' | 'journal'>(initialTab);
+  const [tab, setTab] = useState<'events' | 'giveaway' | 'journal' | 'comments' | 'explore'>(
+    initialTab
+  );
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   const ticketCount = planId === 'patron' ? 5 : planId === 'collector' ? 3 : 1;
 
@@ -43,23 +76,25 @@ export function CommunityView({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#D4D8E2] pb-8">
         <div className="max-w-xl">
           <p className="text-xs font-medium text-[#846427] mb-2">
-            Community & Journal
+            Community, Programs & Resource Planner
           </p>
           <h1 className="font-display text-3xl md:text-5xl font-medium text-[#0D1829] leading-tight">
-            Gatherings, learning notes & seasonal giveaways
+            Gatherings, partner places, event planner & guest reviews
           </h1>
         </div>
 
         <div
           role="tablist"
           aria-label="Community sections"
-          className="inline-flex items-center gap-1 p-1 bg-[#ECEEF2] rounded-sm shrink-0 self-start md:self-auto"
+          className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#ECEEF2] rounded-sm shrink-0 self-start md:self-auto"
         >
           {(
             [
               { id: 'events', label: 'Events' },
               { id: 'giveaway', label: 'Giveaway' },
               { id: 'journal', label: 'Journal' },
+              { id: 'comments', label: 'Guest Comments' },
+              { id: 'explore', label: 'Explore & Event Planner' },
             ] as const
           ).map((item) => (
             <button
@@ -210,6 +245,25 @@ export function CommunityView({
             </article>
           ))}
         </div>
+      )}
+
+      {tab === 'comments' && (
+        <StoreCommentsSection
+          mode="customer"
+          comments={comments}
+          isSignedIn={isSignedIn}
+          defaultAuthorName={defaultAuthorName}
+          products={products}
+          onSubmitComment={onSubmitComment}
+          onRequireSignIn={onRequireSignIn}
+        />
+      )}
+
+      {tab === 'explore' && (
+        <ProgramsAndEventsPlanner
+          isOwnerOrStaff={isOwnerOrStaff}
+          onCreateCalendarEvent={onCreateEvent}
+        />
       )}
 
       {activePost && (

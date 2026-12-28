@@ -1,12 +1,26 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Film, Link2, Save, Square, Upload, Video } from 'lucide-react';
+import { Film, Link2, Mail, Save, Send, Sparkles, Square, Upload, Video } from 'lucide-react';
 import type { SiteContent } from '../types';
+import { ShareWebsiteWidget } from './ShareWebsiteWidget';
+
+type PresenterTopic =
+  | 'business_story'
+  | 'owner_guide'
+  | 'employee_guide'
+  | 'customer_brochure'
+  | 'grand_opening';
 
 interface StoreGreetingViewProps {
   content: SiteContent;
   isAdmin: boolean;
   onSaveGreeting: (patch: Partial<SiteContent>) => Promise<void>;
   onUploadVideoFile: (file: Blob, mimeType: string) => Promise<string | null>;
+  onEmailVideoCopy?: (input: {
+    recipientEmail: string;
+    videoUrl: string;
+    topicTitle: string;
+    note: string;
+  }) => Promise<void>;
   feedback: string;
 }
 
@@ -55,6 +69,7 @@ export function StoreGreetingView({
   isAdmin,
   onSaveGreeting,
   onUploadVideoFile,
+  onEmailVideoCopy,
   feedback,
 }: StoreGreetingViewProps) {
   const [showStudio, setShowStudio] = useState(false);
@@ -70,6 +85,13 @@ export function StoreGreetingView({
   const [saving, setSaving] = useState(false);
   const [studioError, setStudioError] = useState('');
   const [studioStatus, setStudioStatus] = useState('');
+  const [generatingAiVideo, setGeneratingAiVideo] = useState(false);
+  const [aiTopic, setAiTopic] = useState<PresenterTopic>('business_story');
+  const [aiCustomFocus, setAiCustomFocus] = useState('');
+  const [generatedVideos, setGeneratedVideos] = useState<Partial<Record<PresenterTopic, string>>>({});
+  const [copyRecipientEmail, setCopyRecipientEmail] = useState('godsgreatness2021@gmail.com');
+  const [sendingEmailCopy, setSendingEmailCopy] = useState(false);
+  const [emailCopyStatus, setEmailCopyStatus] = useState('');
 
   // Optional live browser webcam recorder
   const [recording, setRecording] = useState(false);
@@ -229,6 +251,92 @@ export function StoreGreetingView({
     }
   };
 
+  const handleGenerateAiVideo = async (topicOverride?: PresenterTopic) => {
+    const chosenTopic = topicOverride || aiTopic;
+    setAiTopic(chosenTopic);
+    setStudioError('');
+    setStudioStatus('');
+    setGeneratingAiVideo(true);
+    try {
+      const resp = await fetch('/api/ai/generate-presenter-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic: chosenTopic,
+          customFocus: aiCustomFocus.trim() || undefined,
+        }),
+      });
+      const data = (await resp.json()) as {
+        url?: string;
+        caption?: string;
+        error?: string;
+      };
+      if (!resp.ok || !data.url) {
+        setStudioError(
+          data.error ||
+            'Could not generate live-action AI video right now. Check Settings > Paid API Key or upload an MP4 below.'
+        );
+        return;
+      }
+      setGeneratedVideos((prev) => ({ ...prev, [chosenTopic]: data.url }));
+      setLocalPreviewUrl('');
+      setVideoUrl(data.url);
+      if (data.caption) setCaption(data.caption);
+      await onSaveGreeting({
+        greetingVideoUrl: data.url,
+        greetingVideoCaption: data.caption || caption,
+      });
+      setStudioStatus(
+        isAdmin
+          ? 'Real-people AI video generated & published live to your store video stage!'
+          : 'Real-people AI video generated cleanly and playing on stage!'
+      );
+    } catch (err) {
+      setStudioError(
+        err instanceof Error ? err.message : 'Network error generating real-people AI video.'
+      );
+    } finally {
+      setGeneratingAiVideo(false);
+    }
+  };
+
+  const activeAiClipUrl = generatedVideos[aiTopic];
+
+  const handleDispatchVideoEmailCopy = async () => {
+    setEmailCopyStatus('');
+    setSendingEmailCopy(true);
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const rawClip =
+        activeAiClipUrl ||
+        generatedVideos.owner_guide ||
+        generatedVideos.business_story ||
+        content.greetingVideoUrl ||
+        '';
+      const fullVideoLink = rawClip.startsWith('http')
+        ? rawClip
+        : rawClip
+        ? `${origin}${rawClip}`
+        : `${origin}?view=greeting`;
+
+      if (onEmailVideoCopy) {
+        await onEmailVideoCopy({
+          recipientEmail: copyRecipientEmail.trim() || 'godsgreatness2021@gmail.com',
+          videoUrl: fullVideoLink,
+          topicTitle: `Owner All-About Business Video (${aiTopic.replace('_', ' ')})`,
+          note: `Link to your real-people AI business explanation video: ${fullVideoLink}`,
+        });
+      }
+      setEmailCopyStatus(
+        `Saved & dispatched a copy for ${copyRecipientEmail.trim()}! You can also click "Open Email App" to mail it directly.`
+      );
+    } catch (err) {
+      setEmailCopyStatus(err instanceof Error ? err.message : 'Unable to save video copy.');
+    } finally {
+      setSendingEmailCopy(false);
+    }
+  };
+
   return (
     <section className="max-w-[1280px] mx-auto px-5 md:px-8 py-12 md:py-16 space-y-12">
       {/* Page Header */}
@@ -263,7 +371,7 @@ export function StoreGreetingView({
 
       {/* Main Split: Store Video Showcase + Written Greeting */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 space-y-3">
+        <div className="lg:col-span-7 space-y-4">
           <div className="bg-[#080E17] border border-[#C9A96E]/35 rounded-sm overflow-hidden aspect-video flex items-center justify-center relative">
             {recording ? (
               <video
@@ -272,8 +380,17 @@ export function StoreGreetingView({
                 playsInline
                 className="w-full h-full object-cover"
               />
+            ) : activeAiClipUrl ? (
+              <video
+                key={activeAiClipUrl}
+                src={activeAiClipUrl}
+                controls
+                playsInline
+                className="w-full h-full object-cover bg-black"
+              />
             ) : activeMedia.kind === 'video' ? (
               <video
+                key={activeMedia.src}
                 src={activeMedia.src}
                 controls
                 playsInline
@@ -293,30 +410,157 @@ export function StoreGreetingView({
                   src="/assets/aistudio/lynelle-emblem.jpg"
                   alt="S.S. Whitmins The Lynelle Collection"
                   referrerPolicy="no-referrer"
-                  className="w-28 h-28 mx-auto object-contain rounded-sm"
+                  className="w-24 h-24 mx-auto object-contain rounded-sm"
                 />
                 <div className="space-y-2">
                   <p className="font-display text-2xl text-[#F7F2E7]">
-                    Store Welcome Video Stage
+                    Store Story &amp; Real-People AI Video Stage
                   </p>
                   <p className="text-xs text-[#B7C2D1] leading-relaxed">
-                    Upload an MP4 or WebM store tour, record a live greeting from your device, or embed a YouTube/Vimeo welcome message using the button above.
+                    Generate a cinematic real-people AI video explaining S.S. Whitmins, the dedication to Sherese Lynelle Sarrafian, and every tutorial below—or upload/record your own.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowStudio(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#C9A96E] text-[#080E17] rounded-sm hover:bg-[#D9BC84] cursor-pointer"
-                >
-                  <Film className="w-3.5 h-3.5" aria-hidden="true" />
-                  Add Store Video
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    disabled={generatingAiVideo}
+                    onClick={() => void handleGenerateAiVideo('business_story')}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#C9A96E] text-[#080E17] rounded-sm hover:bg-[#D9BC84] disabled:opacity-60 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    {generatingAiVideo ? 'Building Real-People AI Video...' : 'Build Story Video with AI'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowStudio(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border border-[#C9A96E]/60 text-[#F7F2E7] rounded-sm hover:bg-[#10233F] cursor-pointer"
+                  >
+                    <Film className="w-3.5 h-3.5" aria-hidden="true" />
+                    Upload / Record Video
+                  </button>
+                </div>
               </div>
             )}
           </div>
           {content.greetingVideoCaption && (
             <p className="text-xs text-[#4A576B]">{content.greetingVideoCaption}</p>
           )}
+
+          {/* 4-Channel Real-People AI Video Selector */}
+          <div className="bg-white border border-[#D4D8E2] rounded-sm p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#0D1829] inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#846427]" aria-hidden="true" />
+                AI-Built Live-People Video Series (Click to Generate &amp; Watch)
+              </p>
+              {generatingAiVideo && (
+                <span className="text-[11px] font-medium text-[#846427]">
+                  Rendering photorealistic MP4 (~30–60s)...
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(
+                [
+                  ['business_story', '1. Company Life Story, Dedication & Purpose'],
+                  ['owner_guide', '2. Owner Video Tutorial (All About Your Business)'],
+                  ['employee_guide', '3. Employee Video Tutorial (Shifts & Safety)'],
+                  ['customer_brochure', '4. Customer Brochure Video (Shop & Rewards)'],
+                  ['grand_opening', '5. COMING SOON · Grand Opening Celebration Video'],
+                ] as const
+              ).map(([topicKey, label]) => {
+                const isSelected = aiTopic === topicKey;
+                const hasGenerated = Boolean(generatedVideos[topicKey]);
+                return (
+                  <button
+                    key={topicKey}
+                    type="button"
+                    disabled={generatingAiVideo}
+                    onClick={() => void handleGenerateAiVideo(topicKey)}
+                    className={`text-left px-3 py-2.5 rounded-sm border text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 ${
+                      isSelected
+                        ? 'bg-[#10233F] text-[#F7F7F9] border-[#10233F]'
+                        : 'bg-[#F7F7F9] text-[#0D1829] border-[#D4D8E2] hover:border-[#10233F]'
+                    }`}
+                  >
+                    <span>{label}</span>
+                    {hasGenerated && (
+                      <span className="block text-[10px] text-[#DFC28B] mt-0.5">
+                        ✓ Rendered — click to replay / refresh
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={aiCustomFocus}
+                onChange={(e) => setAiCustomFocus(e.target.value)}
+                placeholder="Optional custom focus (e.g., highlight Sherese Lynelle, Missouri schools, or layaway)..."
+                className="flex-1 bg-[#F7F7F9] border border-[#D4D8E2] rounded-sm px-3 py-1.5 text-xs text-[#0D1829]"
+              />
+              <button
+                type="button"
+                disabled={generatingAiVideo}
+                onClick={() => void handleGenerateAiVideo(aiTopic)}
+                className="px-4 py-1.5 text-xs font-semibold bg-[#846427] text-white rounded-sm hover:bg-[#6E521F] disabled:opacity-60 shrink-0 cursor-pointer"
+              >
+                {generatingAiVideo ? 'Generating...' : 'Generate Selected Video'}
+              </button>
+            </div>
+            {studioError && !showStudio && (
+              <p role="alert" className="text-xs text-[#9B2C2C]">
+                {studioError}
+              </p>
+            )}
+            {studioStatus && !showStudio && (
+              <p role="status" className="text-xs text-[#1D5C4B]">
+                {studioStatus}
+              </p>
+            )}
+          </div>
+
+          {/* Dedicated Spot: Email Owner a Copy of the All-About Business Video */}
+          <div className="bg-[#FAF7F2] border border-[#C9A96E] rounded-sm p-4 space-y-2.5">
+            <p className="text-xs font-semibold text-[#0D1829] flex items-center gap-1.5">
+              <Mail className="w-4 h-4 text-[#846427]" aria-hidden="true" />
+              Email Me a Copy — Owner &ldquo;All About Your Business&rdquo; Live-People Video
+            </p>
+            <p className="text-[11px] text-[#4A576B]">
+              Keep your own permanent copy of the business overview video sent straight to your email so you always understand every aspect of your storefront &amp; portal.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="email"
+                value={copyRecipientEmail}
+                onChange={(e) => setCopyRecipientEmail(e.target.value)}
+                aria-label="Email address for All About Video copy"
+                className="flex-1 bg-white border border-[#D4D8E2] rounded-sm px-3 py-1.5 text-xs text-[#0D1829]"
+              />
+              <button
+                type="button"
+                disabled={sendingEmailCopy}
+                onClick={() => void handleDispatchVideoEmailCopy()}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-[#10233F] text-white rounded-sm hover:bg-[#091528] cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5 text-[#DFC28B]" />
+                {sendingEmailCopy ? 'Sending Copy...' : 'Send Copy to My Inbox'}
+              </button>
+              <a
+                href={`mailto:${encodeURIComponent(copyRecipientEmail)}?subject=${encodeURIComponent(`${content.brandName} — Copy of Owner All-About Business Video`)}&body=${encodeURIComponent(`Your personal copy of the Owner All-About Your Business Video & Portal Link:\n\n${typeof window !== 'undefined' ? window.location.origin : ''}${activeAiClipUrl || content.greetingVideoUrl || '?view=greeting'}\n\nThank you for leading ${content.brandName}.`)}`}
+                className="inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold border border-[#C6A253] bg-white text-[#0D1829] rounded-sm hover:bg-[#F3E9D2]"
+              >
+                Open Email App
+              </a>
+            </div>
+            {emailCopyStatus && (
+              <p role="status" className="text-[11px] text-[#1D5C4B]">
+                {emailCopyStatus}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="lg:col-span-5 bg-white border border-[#D4D8E2] rounded-sm p-7 md:p-9 space-y-5">
@@ -526,6 +770,11 @@ export function StoreGreetingView({
           </form>
         </div>
       )}
+
+      <ShareWebsiteWidget
+        pageTitle={`${content.brandName} — Watch Our Store Story & Video`}
+        brandName={content.brandName}
+      />
     </section>
   );
 }

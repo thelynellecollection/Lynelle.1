@@ -571,6 +571,318 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidStoreCampaign(data, campaignId) {
+      return data.keys().hasAll([
+          'id', 'title', 'headline', 'offerText', 'ctaLabel',
+          'targetView', 'channel', 'active', 'aiGenerated',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'headline', 'offerText', 'ctaLabel',
+          'targetView', 'channel', 'active', 'aiGenerated',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == campaignId
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 90
+        && data.headline is string && data.headline.size() >= 4 && data.headline.size() <= 140
+        && data.offerText is string && data.offerText.size() >= 10 && data.offerText.size() <= 360
+        && data.ctaLabel is string && data.ctaLabel.size() >= 2 && data.ctaLabel.size() <= 40
+        && data.targetView in ['catalog', 'gifts', 'layaway', 'community', 'rewards']
+        && data.channel in ['Storefront', 'Instagram', 'Facebook', 'TikTok', 'Google Search']
+        && data.active is bool
+        && data.aiGenerated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWholesaleOrder(data, poId) {
+      return data.keys().hasAll([
+          'id', 'requestedByUid', 'requestedByName', 'supplierName', 'sku',
+          'productTitle', 'category', 'quantity', 'wholesaleUnitCost', 'retailPrice',
+          'totalWholesaleCost', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'requestedByUid', 'requestedByName', 'supplierName', 'sku',
+          'productTitle', 'category', 'quantity', 'wholesaleUnitCost', 'retailPrice',
+          'totalWholesaleCost', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == poId
+        && isValidId(data.requestedByUid)
+        && data.requestedByName is string && data.requestedByName.size() >= 1 && data.requestedByName.size() <= 80
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 100
+        && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 48
+        && data.productTitle is string && data.productTitle.size() >= 2 && data.productTitle.size() <= 120
+        && data.category in ['Home Fragrance', 'Textiles', 'Leather Goods', 'Tableware', 'Apothecary', 'Luxury Apparel', 'Home Decor', 'Gift Sets']
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 5000
+        && data.wholesaleUnitCost is number && data.wholesaleUnitCost >= 0 && data.wholesaleUnitCost <= 50000
+        && data.retailPrice is number && data.retailPrice >= 1 && data.retailPrice <= 100000
+        && data.totalWholesaleCost is number && data.totalWholesaleCost >= 0 && data.totalWholesaleCost <= 1000000
+        && data.status in ['ordered', 'in_transit', 'received']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreNotification(data, notifId) {
+      return data.keys().hasAll([
+          'id', 'recipientRole', 'recipientUid', 'category',
+          'title', 'message', 'targetTab', 'read', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'recipientRole', 'recipientUid', 'category',
+          'title', 'message', 'targetTab', 'read', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == notifId
+        && data.recipientRole in ['owner', 'all_staff']
+        && isValidId(data.recipientUid)
+        && data.category in ['order', 'stock', 'payroll', 'leave', 'comment', 'funding', 'staff', 'system']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 4 && data.message.size() <= 400
+        && data.targetTab is string && data.targetTab.size() >= 1 && data.targetTab.size() <= 40
+        && data.read is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffShift(data, shiftId) {
+      return data.keys().hasAll([
+          'id', 'employeeUid', 'employeeName', 'dateIso', 'startTime', 'endTime',
+          'roleTitle', 'shiftType', 'approvalStatus', 'reasonNote', 'hoursPlanned',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'employeeUid', 'employeeName', 'dateIso', 'startTime', 'endTime',
+          'roleTitle', 'shiftType', 'approvalStatus', 'reasonNote', 'hoursPlanned',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == shiftId
+        && isValidId(data.employeeUid)
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 80
+        && data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 20
+        && data.startTime is string && data.startTime.size() >= 2 && data.startTime.size() <= 16
+        && data.endTime is string && data.endTime.size() >= 2 && data.endTime.size() <= 16
+        && data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 100
+        && data.shiftType in ['scheduled', 'sick_day', 'pto_day_off', 'holiday']
+        && data.approvalStatus in ['scheduled', 'pending_request', 'approved', 'declined']
+        && data.reasonNote is string && data.reasonNote.size() <= 300
+        && data.hoursPlanned is number && data.hoursPlanned >= 0 && data.hoursPlanned <= 24
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayrollEntry(data, payId) {
+      return data.keys().hasAll([
+          'id', 'employeeUid', 'employeeName', 'periodLabel', 'hoursWorked',
+          'hourlyRate', 'grossPay', 'taxWithholding', 'employerTaxEstimate',
+          'netPay', 'paymentMethod', 'status', 'payDate', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'employeeUid', 'employeeName', 'periodLabel', 'hoursWorked',
+          'hourlyRate', 'grossPay', 'taxWithholding', 'employerTaxEstimate',
+          'netPay', 'paymentMethod', 'status', 'payDate', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == payId
+        && isValidId(data.employeeUid)
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 80
+        && data.periodLabel is string && data.periodLabel.size() >= 3 && data.periodLabel.size() <= 80
+        && data.hoursWorked is number && data.hoursWorked >= 0 && data.hoursWorked <= 400
+        && data.hourlyRate is number && data.hourlyRate >= 0 && data.hourlyRate <= 1000
+        && data.grossPay is number && data.grossPay >= 0 && data.grossPay <= 250000
+        && data.taxWithholding is number && data.taxWithholding >= 0 && data.taxWithholding <= 100000
+        && data.employerTaxEstimate is number && data.employerTaxEstimate >= 0 && data.employerTaxEstimate <= 100000
+        && data.netPay is number && data.netPay >= 0 && data.netPay <= 250000
+        && data.paymentMethod in ['Direct Deposit', 'Business Check', 'Zelle / Instant']
+        && data.status in ['scheduled', 'paid']
+        && data.payDate is string && data.payDate.size() >= 4 && data.payDate.size() <= 32
+        && data.notes is string && data.notes.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreComment(data, commentId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'authorRole', 'topic',
+          'productTitle', 'rating', 'body', 'ownerReply', 'approved',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'authorRole', 'topic',
+          'productTitle', 'rating', 'body', 'ownerReply', 'approved',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == commentId
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.authorRole in ['customer', 'employee', 'owner']
+        && data.topic in ['Product Feedback', 'Boutique Experience', 'Team Shift Note', 'Idea & Suggestion']
+        && data.productTitle is string && data.productTitle.size() <= 120
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.body is string && data.body.size() >= 4 && data.body.size() <= 600
+        && data.ownerReply is string && data.ownerReply.size() <= 400
+        && data.approved is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobPostingKeys(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'department', 'employmentType', 'payRange', 'location',
+          'summary', 'responsibilities', 'requirements', 'adHeadline', 'adSocialCopy',
+          'adJobBoardCopy', 'adShortSmsCopy', 'aiInterviewPrompt', 'status',
+          'featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'department', 'employmentType', 'payRange', 'location',
+          'summary', 'responsibilities', 'requirements', 'adHeadline', 'adSocialCopy',
+          'adJobBoardCopy', 'adShortSmsCopy', 'aiInterviewPrompt', 'status',
+          'featured', 'createdAt', 'updatedAt'
+        ]);
+    }
+
+    function isValidJobPosting(data, jobId) {
+      return isValidJobPostingKeys(data)
+        && isValidId(data.id) && data.id == jobId
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.department in ['Concierge', 'Fulfillment', 'Inventory', 'Editorial', 'Operations']
+        && data.employmentType in ['Full-Time', 'Part-Time', 'Seasonal / Youth', 'Flexible Remote']
+        && data.payRange is string && data.payRange.size() >= 2 && data.payRange.size() <= 100
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
+        && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 600
+        && data.responsibilities is string && data.responsibilities.size() >= 5 && data.responsibilities.size() <= 1200
+        && data.requirements is string && data.requirements.size() >= 5 && data.requirements.size() <= 1200
+        && data.adHeadline is string && data.adHeadline.size() >= 4 && data.adHeadline.size() <= 160
+        && data.adSocialCopy is string && data.adSocialCopy.size() >= 5 && data.adSocialCopy.size() <= 1500
+        && data.adJobBoardCopy is string && data.adJobBoardCopy.size() >= 5 && data.adJobBoardCopy.size() <= 2000
+        && data.adShortSmsCopy is string && data.adShortSmsCopy.size() >= 5 && data.adShortSmsCopy.size() <= 320
+        && data.aiInterviewPrompt is string && data.aiInterviewPrompt.size() >= 5 && data.aiInterviewPrompt.size() <= 800
+        && data.status in ['open', 'paused', 'filled']
+        && data.featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobApplicationKeys(data) {
+      return data.keys().hasAll([
+          'id', 'applicantUid', 'jobId', 'jobTitle', 'applicantName', 'applicantEmail',
+          'phone', 'cityState', 'availability', 'desiredPay', 'yearsExperience',
+          'experienceSummary', 'whyLynelle', 'stage', 'aiScore', 'aiRecommendation',
+          'aiSummary', 'aiTranscript', 'ownerNotes', 'hiredAccessTier',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'applicantUid', 'jobId', 'jobTitle', 'applicantName', 'applicantEmail',
+          'phone', 'cityState', 'availability', 'desiredPay', 'yearsExperience',
+          'experienceSummary', 'whyLynelle', 'stage', 'aiScore', 'aiRecommendation',
+          'aiSummary', 'aiTranscript', 'ownerNotes', 'hiredAccessTier',
+          'createdAt', 'updatedAt'
+        ]);
+    }
+
+    function isValidJobApplication(data, appId) {
+      return isValidJobApplicationKeys(data)
+        && isValidId(data.id) && data.id == appId
+        && isValidId(data.applicantUid)
+        && isValidId(data.jobId)
+        && data.jobTitle is string && data.jobTitle.size() >= 2 && data.jobTitle.size() <= 100
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 80
+        && isValidEmail(data.applicantEmail)
+        && data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 40
+        && data.cityState is string && data.cityState.size() >= 2 && data.cityState.size() <= 80
+        && data.availability is string && data.availability.size() >= 2 && data.availability.size() <= 120
+        && data.desiredPay is string && data.desiredPay.size() >= 1 && data.desiredPay.size() <= 60
+        && data.yearsExperience is number && data.yearsExperience >= 0 && data.yearsExperience <= 65
+        && data.experienceSummary is string && data.experienceSummary.size() >= 5 && data.experienceSummary.size() <= 1500
+        && data.whyLynelle is string && data.whyLynelle.size() >= 5 && data.whyLynelle.size() <= 1000
+        && data.stage in ['new_applied', 'ai_interviewed', 'owner_review', 'offer_sent', 'hired', 'archived']
+        && data.aiScore is number && data.aiScore >= 0 && data.aiScore <= 100
+        && data.aiRecommendation is string && data.aiRecommendation.size() <= 140
+        && data.aiSummary is string && data.aiSummary.size() <= 1500
+        && data.aiTranscript is string && data.aiTranscript.size() <= 6000
+        && data.ownerNotes is string && data.ownerNotes.size() <= 800
+        && data.hiredAccessTier in ['associate_pass', 'lead_pass', 'training_pass']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreDocument(data, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'folder', 'fileName', 'mimeType', 'fileSizeBytes',
+          'fileUrl', 'referenceNumber', 'expirationDate', 'status', 'notes',
+          'sharedWithStaff', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'folder', 'fileName', 'mimeType', 'fileSizeBytes',
+          'fileUrl', 'referenceNumber', 'expirationDate', 'status', 'notes',
+          'sharedWithStaff', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && data.folder in ['Formation & Legal', 'Tax & IRS/MO', 'Payroll & Employee Files', 'Wholesale Invoices', 'Insurance & Leases', 'Store Receipts & Banking', 'SOPs & Training']
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180
+        && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 100
+        && data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 20000000
+        && isSafeMediaUrl(data.fileUrl)
+        && data.referenceNumber is string && data.referenceNumber.size() <= 80
+        && data.expirationDate is string && data.expirationDate.size() <= 32
+        && data.status in ['active', 'needs_renewal', 'archived']
+        && data.notes is string && data.notes.size() <= 1000
+        && data.sharedWithStaff is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVoicemail(data, vmId) {
+      return data.keys().hasAll([
+          'id', 'callerUid', 'callerName', 'callerPhone', 'callerEmail',
+          'extension', 'urgency', 'subject', 'transcript', 'audioUrl',
+          'durationSec', 'status', 'ownerNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'callerUid', 'callerName', 'callerPhone', 'callerEmail',
+          'extension', 'urgency', 'subject', 'transcript', 'audioUrl',
+          'durationSec', 'status', 'ownerNotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == vmId
+        && isValidId(data.callerUid)
+        && data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 80
+        && data.callerPhone is string && data.callerPhone.size() >= 3 && data.callerPhone.size() <= 40
+        && (data.callerEmail == '' || isValidEmail(data.callerEmail))
+        && data.extension in ['customer_support', 'orders_shipping', 'gifting_layaway', 'hiring_careers', 'wholesale_vendor', 'general_owner']
+        && data.urgency in ['normal', 'high']
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 140
+        && data.transcript is string && data.transcript.size() >= 3 && data.transcript.size() <= 2500
+        && isSafeMediaUrl(data.audioUrl)
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 600
+        && data.status in ['new', 'called_back', 'resolved']
+        && data.ownerNotes is string && data.ownerNotes.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWifeDiaryEntry(data, entryId) {
+      return data.keys().hasAll([
+          'id', 'authorId', 'authorName', 'entryType', 'moodTag',
+          'title', 'body', 'mediaUrl', 'publishedToPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorId', 'authorName', 'entryType', 'moodTag',
+          'title', 'body', 'mediaUrl', 'publishedToPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == entryId
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.entryType in ['diary_thought', 'sneak_peek', 'memory_affirmation', 'poem_note']
+        && data.moodTag is string && data.moodTag.size() >= 1 && data.moodTag.size() <= 60
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 3000
+        && isSafeMediaUrl(data.mediaUrl)
+        && data.publishedToPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Users (PII isolated to owner or admin)
     match /users/{userId} {
       allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
@@ -808,14 +1120,18 @@ service cloud.firestore {
       allow delete: if isValidId(docId) && isAdmin();
     }
 
-    // Owner-managed & wholesaler-imported store products (public read, owner write)
+    // Owner & staff managed & wholesaler-imported store products (public read, owner + active employee create/update)
     match /storeProducts/{productId} {
       allow get: if isValidId(productId);
       allow list: if true;
-      allow create: if isAdmin() && isValidId(productId) && isValidStoreProduct(incoming(), productId)
+      allow create: if (isAdmin() || isActiveEmployee())
+        && isValidId(productId)
+        && isValidStoreProduct(incoming(), productId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isAdmin() && isValidId(productId) && isValidStoreProduct(incoming(), productId)
+      allow update: if (isAdmin() || isActiveEmployee())
+        && isValidId(productId)
+        && isValidStoreProduct(incoming(), productId)
         && incoming().id == existing().id
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
@@ -825,6 +1141,170 @@ service cloud.firestore {
           'description', 'careNote', 'dimensions', 'stock', 'active', 'updatedAt'
         ]);
       allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Public storefront ad spotlights & marketing campaigns (public read, owner + active employee create/update)
+    match /storeCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId);
+      allow list: if true;
+      allow create: if (isAdmin() || isActiveEmployee())
+        && isValidId(campaignId)
+        && isValidStoreCampaign(incoming(), campaignId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (isAdmin() || isActiveEmployee())
+        && isValidId(campaignId)
+        && isValidStoreCampaign(incoming(), campaignId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'headline', 'offerText', 'ctaLabel', 'targetView', 'channel', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(campaignId) && isAdmin();
+    }
+
+    // Operational wholesale stock replenishment orders (owner + active employees; owner ledger stays strictly separate)
+    match /wholesaleOrders/{poId} {
+      allow get: if isValidId(poId) && (isAdmin() || isActiveEmployee());
+      allow list: if isAdmin() || isActiveEmployee();
+      allow create: if (isAdmin() || isActiveEmployee())
+        && isValidId(poId)
+        && isValidWholesaleOrder(incoming(), poId)
+        && incoming().requestedByUid == request.auth.uid
+        && incoming().status == 'ordered'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (isAdmin() || isActiveEmployee())
+        && isValidId(poId)
+        && isValidWholesaleOrder(incoming(), poId)
+        && incoming().id == existing().id
+        && incoming().requestedByUid == existing().requestedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(poId) && isAdmin();
+    }
+
+    // Storefront & operational notifications (owner gets all; active employees see staff-scoped alerts & mark read)
+    match /storeNotifications/{notifId} {
+      allow get: if isValidId(notifId) && (
+        isAdmin() ||
+        (isActiveEmployee() && (existing().recipientRole == 'all_staff' || existing().recipientUid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (
+        isActiveEmployee() && (existing().recipientRole == 'all_staff' || existing().recipientUid == request.auth.uid)
+      );
+      allow create: if isValidId(notifId)
+        && isValidStoreNotification(incoming(), notifId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          isActiveEmployee() ||
+          (isVerified() && incoming().recipientRole == 'owner' && incoming().category in ['order', 'comment', 'staff'] && incoming().read == false)
+        );
+      allow update: if isValidId(notifId)
+        && isValidStoreNotification(incoming(), notifId)
+        && incoming().id == existing().id
+        && incoming().recipientRole == existing().recipientRole
+        && incoming().recipientUid == existing().recipientUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])
+        && (
+          isAdmin() ||
+          (isActiveEmployee() && (existing().recipientRole == 'all_staff' || existing().recipientUid == request.auth.uid))
+        );
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+
+    // Staff work calendar schedules, sick days & time-off requests
+    match /staffShifts/{shiftId} {
+      allow get: if isValidId(shiftId) && (
+        isAdmin() ||
+        (isActiveEmployee() && (existing().employeeUid == request.auth.uid || existing().shiftType == 'scheduled'))
+      );
+      allow list: if isAdmin() || (
+        isActiveEmployee() && (existing().employeeUid == request.auth.uid || existing().shiftType == 'scheduled')
+      );
+      allow create: if isValidId(shiftId)
+        && isValidStaffShift(incoming(), shiftId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isActiveEmployee() && incoming().employeeUid == request.auth.uid && incoming().shiftType in ['sick_day', 'pto_day_off'] && incoming().approvalStatus == 'pending_request')
+        );
+      allow update: if isAdmin()
+        && isValidId(shiftId)
+        && isValidStaffShift(incoming(), shiftId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dateIso', 'startTime', 'endTime', 'roleTitle', 'shiftType', 'approvalStatus', 'reasonNote', 'hoursPlanned', 'updatedAt'
+        ]);
+      allow delete: if isValidId(shiftId) && isAdmin();
+    }
+
+    // Payroll & tax withholding records (strictly owner or exact target employee)
+    match /payrollEntries/{payId} {
+      allow get: if isValidId(payId) && (
+        isAdmin() ||
+        (isActiveEmployee() && existing().employeeUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveEmployee() && existing().employeeUid == request.auth.uid);
+      allow create: if isAdmin()
+        && isValidId(payId)
+        && isValidPayrollEntry(incoming(), payId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(payId)
+        && isValidPayrollEntry(incoming(), payId)
+        && incoming().id == existing().id
+        && incoming().employeeUid == existing().employeeUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentMethod', 'payDate', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(payId) && isAdmin();
+    }
+
+    // Customer & Employee store comments with owner moderation and official replies
+    match /storeComments/{commentId} {
+      allow get: if isValidId(commentId) && (
+        existing().approved == true ||
+        isAdmin() ||
+        (isActiveEmployee() && (existing().authorRole == 'employee' || existing().authorUid == request.auth.uid)) ||
+        (isSignedIn() && existing().authorUid == request.auth.uid)
+      );
+      allow list: if existing().approved == true ||
+        isAdmin() ||
+        (isActiveEmployee() && (existing().authorRole == 'employee' || existing().authorUid == request.auth.uid)) ||
+        (isSignedIn() && existing().authorUid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(commentId)
+        && isValidStoreComment(incoming(), commentId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isActiveEmployee() && incoming().authorRole == 'employee' && incoming().approved == true && incoming().ownerReply == '') ||
+          (!isActiveEmployee() && incoming().authorRole == 'customer' && incoming().approved == false && incoming().ownerReply == '')
+        );
+      allow update: if isAdmin()
+        && isValidId(commentId)
+        && isValidStoreComment(incoming(), commentId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['approved', 'ownerReply', 'updatedAt']);
+      allow delete: if isValidId(commentId) && isAdmin();
     }
 
     // Private owner bookkeeping, wholesale POs, and tax ledger (admin only)
@@ -968,6 +1448,119 @@ service cloud.firestore {
         )
       );
       allow delete: if isValidId(employeeId) && isAdmin();
+    }
+
+    // Public Help-Wanted Job Postings & Outbound Recruitment Ads (public read, admin write)
+    match /jobPostings/{jobId} {
+      allow get: if isValidId(jobId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(jobId) && isValidJobPosting(incoming(), jobId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(jobId) && isValidJobPosting(incoming(), jobId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'department', 'employmentType', 'payRange', 'location',
+          'summary', 'responsibilities', 'requirements', 'adHeadline', 'adSocialCopy',
+          'adJobBoardCopy', 'adShortSmsCopy', 'aiInterviewPrompt', 'status',
+          'featured', 'updatedAt'
+        ]);
+      allow delete: if isValidId(jobId) && isAdmin();
+    }
+
+    // Candidate Job Applications & AI Interviews (applicant PII isolated strictly to owning verified applicant or admin)
+    match /jobApplications/{appId} {
+      allow get: if isValidId(appId) && isSignedIn() && (existing().applicantUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().applicantUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(appId) && isValidJobApplication(incoming(), appId)
+        && incoming().applicantUid == request.auth.uid
+        && incoming().stage in ['new_applied', 'ai_interviewed']
+        && incoming().ownerNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(appId) && isValidJobApplication(incoming(), appId) && (
+        isAdmin() || (
+          existing().applicantUid == request.auth.uid
+          && existing().stage in ['new_applied', 'ai_interviewed']
+          && incoming().stage in ['new_applied', 'ai_interviewed']
+          && incoming().applicantUid == existing().applicantUid
+          && incoming().jobId == existing().jobId
+          && incoming().ownerNotes == existing().ownerNotes
+          && incoming().hiredAccessTier == existing().hiredAccessTier
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'stage', 'aiScore', 'aiRecommendation', 'aiSummary', 'aiTranscript', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    // Store Paperwork & Filing Cabinet (strictly owner-only except SOP handouts marked sharedWithStaff)
+    match /storeDocuments/{docId} {
+      allow get: if isValidId(docId) && (isAdmin() || (isActiveEmployee() && existing().sharedWithStaff == true));
+      allow list: if isAdmin() || (isActiveEmployee() && existing().sharedWithStaff == true);
+      allow create: if isAdmin() && isValidId(docId) && isValidStoreDocument(incoming(), docId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidStoreDocument(incoming(), docId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'folder', 'referenceNumber', 'expirationDate', 'status',
+          'notes', 'sharedWithStaff', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // Store Telephone Voicemails & Caller Recordings (caller creates & reads own; owner reads/manages all)
+    match /voicemails/{vmId} {
+      allow get: if isValidId(vmId) && isSignedIn() && (existing().callerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().callerUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(vmId) && isValidVoicemail(incoming(), vmId)
+        && incoming().callerUid == request.auth.uid
+        && incoming().status == 'new'
+        && incoming().ownerNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(vmId) && isValidVoicemail(incoming(), vmId)
+        && incoming().id == existing().id
+        && incoming().callerUid == existing().callerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'urgency', 'extension', 'ownerNotes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(vmId) && isAdmin();
+    }
+
+    // First Lady / Co-Owner Diary Thoughts, Sneak Peeks, Memory Affirmations & Poems
+    match /wifeDiary/{entryId} {
+      allow get: if isValidId(entryId) && (existing().publishedToPublic == true || isAdmin());
+      allow list: if existing().publishedToPublic == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(entryId)
+        && isValidWifeDiaryEntry(incoming(), entryId)
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(entryId)
+        && isValidWifeDiaryEntry(incoming(), entryId)
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'authorName', 'entryType', 'moodTag', 'title', 'body', 'mediaUrl', 'publishedToPublic', 'updatedAt'
+        ]);
+      allow delete: if isValidId(entryId) && isAdmin();
     }
   }
 }

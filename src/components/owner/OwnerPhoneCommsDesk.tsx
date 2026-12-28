@@ -10,15 +10,22 @@ import {
   Plus,
   Send,
   Square,
+  Voicemail as VoicemailIcon,
 } from 'lucide-react';
 import { QUICK_DIAL_CONTACTS, SMS_TEMPLATES } from '../../data/businessSeed';
-import type { BusinessConfig, CommsLogItem } from '../../types';
+import type { BusinessConfig, CommsLogItem, VoicemailRecord } from '../../types';
 
 interface OwnerPhoneCommsDeskProps {
   businessConfig: BusinessConfig;
   commsLog: CommsLogItem[];
+  voicemails: VoicemailRecord[];
   onLogComm: (item: Omit<CommsLogItem, 'id' | 'ownerId'>) => Promise<void>;
   onToggleCommStatus: (item: CommsLogItem) => Promise<void>;
+  onUpdateVoicemail: (
+    vmId: string,
+    patch: Partial<Pick<VoicemailRecord, 'status' | 'ownerNotes' | 'urgency'>>
+  ) => Promise<void>;
+  onOpenPublicPhone: () => void;
   onSaveBusinessConfig: (next: BusinessConfig) => Promise<void>;
 }
 
@@ -33,10 +40,15 @@ function formatDuration(sec: number): string {
 export function OwnerPhoneCommsDesk({
   businessConfig,
   commsLog,
+  voicemails,
   onLogComm,
   onToggleCommStatus,
+  onUpdateVoicemail,
+  onOpenPublicPhone,
   onSaveBusinessConfig,
 }: OwnerPhoneCommsDeskProps) {
+  const [vmFilter, setVmFilter] = useState<'all' | 'new' | 'called_back' | 'resolved'>('all');
+  const [vmNoteDrafts, setVmNoteDrafts] = useState<Record<string, string>>({});
   // Phone dialer state
   const [dialNumber, setDialNumber] = useState(QUICK_DIAL_CONTACTS[0].handle);
   const [dialContactName, setDialContactName] = useState(QUICK_DIAL_CONTACTS[0].name);
@@ -149,6 +161,10 @@ export function OwnerPhoneCommsDesk({
     msgSubject || 'The Lynelle Collection'
   )}&body=${encodeURIComponent(msgBody)}`;
 
+  const filteredVoicemails =
+    vmFilter === 'all' ? voicemails : voicemails.filter((v) => v.status === vmFilter);
+  const newVmCount = voicemails.filter((v) => v.status === 'new').length;
+
   return (
     <div className="space-y-8">
       {error && (
@@ -161,6 +177,166 @@ export function OwnerPhoneCommsDesk({
           {notice}
         </p>
       )}
+
+      {/* Store Telephone Voicemail Operating System Inbox */}
+      <div className="bg-white border border-[#C6A253]/60 rounded-sm p-6 space-y-5 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#EFE8DA] pb-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#846427] font-semibold flex items-center gap-1.5">
+              <VoicemailIcon className="w-3.5 h-3.5" />
+              Store Voicemail Operating Inbox ({newVmCount} New)
+            </p>
+            <h3 className="font-display text-2xl font-medium text-[#0D1829] mt-0.5">
+              Incoming Customer, Career & Vendor Voicemails
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                ['all', 'All'],
+                ['new', 'New'],
+                ['called_back', 'Called Back'],
+                ['resolved', 'Resolved'],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setVmFilter(k)}
+                className={`px-3 py-1.5 rounded-sm text-xs font-semibold border ${
+                  vmFilter === k
+                    ? 'bg-[#0F1E3D] text-white border-[#0F1E3D]'
+                    : 'bg-[#FAF7F2] text-[#23324D] border-[#D8D0C0]'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={onOpenPublicPhone}
+              className="px-3.5 py-1.5 rounded-sm bg-[#C6A253] text-[#0A1328] text-xs font-bold hover:bg-[#D8B665]"
+            >
+              Open Public Phone Kiosk
+            </button>
+          </div>
+        </div>
+
+        {filteredVoicemails.length === 0 ? (
+          <p className="text-xs text-[#4A576B] py-4">
+            No voicemails match this filter. Callers on the public Store Phone & Voicemail page deliver audio + AI transcripts straight here.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {filteredVoicemails.map((vm) => {
+              const noteDraft =
+                vmNoteDrafts[vm.id] !== undefined ? vmNoteDrafts[vm.id] : vm.ownerNotes;
+              return (
+                <div
+                  key={vm.id}
+                  className={`border rounded-sm p-4 space-y-3 ${
+                    vm.status === 'new'
+                      ? 'bg-[#FFFDF6] border-[#C6A253]'
+                      : 'bg-[#FAF8F4] border-[#E2DCD0]'
+                  }`}
+                >
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-sm text-[#0D1829]">
+                          {vm.callerName} · {vm.callerPhone}
+                        </span>
+                        <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-sm bg-[#0F1E3D] text-[#D8B665]">
+                          {vm.extension.replace('_', ' ')}
+                        </span>
+                        {vm.urgency === 'high' && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-sm bg-rose-100 text-rose-800">
+                            Urgent
+                          </span>
+                        )}
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-sm bg-[#ECEEF2] text-[#324054]">
+                          {vm.status.replace('_', ' ')}
+                        </span>
+                      </div>
+                      <p className="text-xs font-medium text-[#846427] mt-0.5">
+                        {vm.subject}
+                        {vm.createdAtLabel ? ` · ${vm.createdAtLabel}` : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDialContactName(vm.callerName);
+                          setDialNumber(vm.callerPhone);
+                          setDialRole('Customer');
+                        }}
+                        className="px-3 py-1.5 rounded-sm bg-[#0F1E3D] text-white text-xs font-semibold"
+                      >
+                        Load Into Dialer
+                      </button>
+                      <a
+                        href={`tel:${vm.callerPhone.replace(/[^+\d]/g, '')}`}
+                        className="px-3 py-1.5 rounded-sm border border-[#D4D8E2] bg-white text-xs font-semibold text-[#0D1829]"
+                      >
+                        Call Now
+                      </a>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-[#23324D] bg-white border border-[#EFE8DA] rounded-sm p-3 leading-relaxed">
+                    “{vm.transcript}”
+                  </p>
+
+                  {vm.audioUrl && (
+                    <audio controls src={vm.audioUrl} className="w-full max-w-md" />
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                    <input
+                      type="text"
+                      value={noteDraft}
+                      onChange={(e) =>
+                        setVmNoteDrafts((prev) => ({ ...prev, [vm.id]: e.target.value }))
+                      }
+                      placeholder="Callback resolution notes..."
+                      className="flex-1 bg-white border border-[#D4D8E2] rounded-sm px-3 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void onUpdateVoicemail(vm.id, { ownerNotes: noteDraft })
+                      }
+                      className="px-3 py-1.5 rounded-sm border border-[#D4D8E2] bg-white text-xs font-semibold text-[#0D1829]"
+                    >
+                      Save Note
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void onUpdateVoicemail(vm.id, { status: 'called_back' })
+                      }
+                      className="px-3 py-1.5 rounded-sm bg-amber-100 text-amber-950 text-xs font-semibold"
+                    >
+                      Mark Called Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void onUpdateVoicemail(vm.id, { status: 'resolved' })
+                      }
+                      className="px-3 py-1.5 rounded-sm bg-emerald-700 text-white text-xs font-semibold"
+                    >
+                      Mark Resolved
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Built-in Business Phone Desk */}

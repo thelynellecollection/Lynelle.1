@@ -61,6 +61,15 @@ const audioAi = process.env['GEMINI_API_KEY']
     })
   : null;
 
+// Dedicated v1beta client with 5-minute timeout for gemini-omni-1.2-flash real-people video generation
+const mediaBetaAi = process.env['GEMINI_API_KEY']
+  ? new GoogleGenAI({
+      apiKey: process.env['GEMINI_API_KEY'],
+      apiVersion: 'v1beta',
+      httpOptions: { timeout: 300_000, headers: { 'User-Agent': 'aistudio-build' } },
+    })
+  : null;
+
 const OAUTH_CONFIGS: Record<
   OAuthProvider,
   {
@@ -190,6 +199,40 @@ const learnRequestSchema = z.object({
   audience: z.enum(['customer', 'employee', 'both']),
 });
 
+const wholesaleScoutSchema = z.object({
+  focus: z.string().trim().min(2).max(240),
+  category: z
+    .enum([
+      'All',
+      'Luxury Apparel',
+      'Home Decor',
+      'Gift Sets',
+      'Home Fragrance',
+      'Textiles',
+      'Leather Goods',
+      'Tableware',
+      'Apothecary',
+    ])
+    .default('All'),
+  lowStockTitles: z.array(z.string().max(120)).max(20).optional(),
+});
+
+const boutiqueMatchmakerSchema = z.object({
+  occasion: z.string().trim().min(2).max(200),
+  recipientOrRoom: z.string().trim().max(120).optional(),
+  budgetMax: z.number().min(25).max(5000).default(250),
+  catalogItems: z
+    .array(
+      z.object({
+        id: z.string().max(128),
+        title: z.string().max(120),
+        category: z.string().max(60),
+        basePrice: z.number().min(1).max(100000),
+      })
+    )
+    .max(40),
+});
+
 const tokenizeVaultSchema = z.object({
   cardNumber: z.string().min(13).max(24),
   expMonth: z.number().int().min(1).max(12),
@@ -219,6 +262,51 @@ const createCheckoutSessionSchema = z.object({
   voucherDiscount: z.number().min(0).max(200).default(0),
   giftWrap: z.boolean().default(false),
   shippingSummary: z.string().trim().max(160).optional(),
+});
+
+const hiringAdRequestSchema = z.object({
+  roleTitle: z.string().trim().min(2).max(100),
+  department: z.enum(['Concierge', 'Fulfillment', 'Inventory', 'Editorial', 'Operations']).default('Operations'),
+  employmentType: z.enum(['Full-Time', 'Part-Time', 'Seasonal / Youth', 'Flexible Remote']).default('Full-Time'),
+  payRange: z.string().trim().min(2).max(100),
+  location: z.string().trim().min(2).max(120),
+  highlights: z.string().trim().max(600).optional(),
+});
+
+const interviewRequestSchema = z.object({
+  jobTitle: z.string().trim().min(2).max(100),
+  department: z.string().trim().max(60).optional(),
+  aiInterviewPrompt: z.string().trim().max(800).optional(),
+  applicantName: z.string().trim().min(1).max(80),
+  yearsExperience: z.number().min(0).max(65).default(0),
+  experienceSummary: z.string().trim().max(1500).default(''),
+  whyLynelle: z.string().trim().max(1000).default(''),
+  turns: z
+    .array(
+      z.object({
+        role: z.enum(['interviewer', 'candidate']),
+        content: z.string().trim().min(1).max(2000),
+      })
+    )
+    .max(16),
+  finalize: z.boolean().default(false),
+});
+
+const voicemailTranscribeSchema = z.object({
+  audioBase64: z.string().min(40).max(5_000_000).optional(),
+  mimeType: z.enum(['audio/webm', 'audio/mp4', 'audio/wav', 'audio/mpeg', 'audio/ogg']).optional(),
+  textNote: z.string().trim().max(2500).optional(),
+  callerName: z.string().trim().max(80).optional(),
+  extension: z
+    .enum([
+      'customer_support',
+      'orders_shipping',
+      'gifting_layaway',
+      'hiring_careers',
+      'wholesale_vendor',
+      'general_owner',
+    ])
+    .default('customer_support'),
 });
 
 function buildSystemInstruction(
@@ -263,7 +351,7 @@ Brand facts you know:
 - Shipping & Returns: ${shippingInfo} ${returnsInfo}
 - Layaway Program: 25% deposit down, remaining balance split into 4 interest-free installments over 8–16 weeks.
 - Rewards Card & Points: 10 pts per $1 (1.5x Collector $12/mo, 2x Patron $29/mo); 500 pts = $25 voucher. Members can link Facebook or YouTube Premium in Account.
-- Pages: Shoppers can explore Our Life Story, Store Video & Greeting, Boutique Gift Shop & Client Care, Community Events & Giveaway, and The Journal.
+- Pages: Shoppers, employees, and job seekers can explore Our Life Story, Store Video & Greeting, Boutique Gift Shop & Client Care, Community Events & Giveaway, The Journal, Careers & Instant AI Interviews, Store Phone & Voicemail System, Safety Guidelines & Store Policies, Direct Contact & Email Form, and Share Website to social media.
 ${memberLine}`;
 
   const modeGuidance =
@@ -300,6 +388,62 @@ function detectVideoExtension(contentType: string, buf: Buffer): '.mp4' | '.webm
   return null;
 }
 
+function detectDocumentExtension(
+  contentType: string,
+  originalName: string,
+  buf: Buffer
+): { ext: string; mime: string } | null {
+  const mime = contentType.split(';')[0]?.trim().toLowerCase() || '';
+  const lowerName = originalName.toLowerCase();
+  if ((mime === 'application/pdf' || lowerName.endsWith('.pdf')) && buf.subarray(0, 4).toString('ascii') === '%PDF') {
+    return { ext: '.pdf', mime: 'application/pdf' };
+  }
+  if (
+    (mime === 'image/png' || lowerName.endsWith('.png')) &&
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47
+  ) {
+    return { ext: '.png', mime: 'image/png' };
+  }
+  if (
+    (mime === 'image/jpeg' || mime === 'image/jpg' || lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) &&
+    buf.length >= 3 &&
+    buf[0] === 0xff &&
+    buf[1] === 0xd8 &&
+    buf[2] === 0xff
+  ) {
+    return { ext: '.jpg', mime: 'image/jpeg' };
+  }
+  if (
+    (mime === 'image/webp' || lowerName.endsWith('.webp')) &&
+    buf.length >= 12 &&
+    buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buf.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return { ext: '.webp', mime: 'image/webp' };
+  }
+  if (mime === 'text/csv' || lowerName.endsWith('.csv')) {
+    return { ext: '.csv', mime: 'text/csv' };
+  }
+  if (mime === 'text/plain' || lowerName.endsWith('.txt')) {
+    return { ext: '.txt', mime: 'text/plain' };
+  }
+  return null;
+}
+
+function detectAudioExtension(contentType: string): '.webm' | '.mp4' | '.wav' | '.mp3' | '.ogg' | null {
+  const mime = contentType.split(';')[0]?.trim().toLowerCase() || '';
+  if (mime === 'audio/webm' || mime === 'video/webm') return '.webm';
+  if (mime === 'audio/mp4' || mime === 'audio/x-m4a') return '.mp4';
+  if (mime === 'audio/wav' || mime === 'audio/x-wav' || mime === 'audio/wave') return '.wav';
+  if (mime === 'audio/mpeg' || mime === 'audio/mp3') return '.mp3';
+  if (mime === 'audio/ogg') return '.ogg';
+  return null;
+}
+
 const app = express();
 app.set('trust proxy', 1);
 app.use(cookieParser());
@@ -307,6 +451,7 @@ const defaultJsonParser = express.json({ limit: '256kb' });
 app.use((req, res, next) => {
   if (
     req.path === '/api/assistant/analyze-voice' ||
+    req.path === '/api/ai/voicemail-transcribe' ||
     req.path === '/api/payments/stripe-webhook'
   ) {
     next();
@@ -908,9 +1053,98 @@ app.post(
   }
 );
 
+app.post(
+  '/api/media/document',
+  express.raw({ type: '*/*', limit: '16mb' }),
+  async (req: Request, res: Response) => {
+    if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+      res.status(403).json({ error: 'Forbidden origin.' });
+      return;
+    }
+    const owner = await verifyOwnerIdToken(req.headers.authorization);
+    if (!owner) {
+      res.status(401).json({ error: 'Owner authentication is required to upload store files.' });
+      return;
+    }
+    const bodyBuf = Buffer.isBuffer(req.body) ? req.body : null;
+    if (!bodyBuf || bodyBuf.length < 4 || bodyBuf.length > 15 * 1024 * 1024) {
+      res.status(400).json({ error: 'File must be between 4 bytes and 15 MB.' });
+      return;
+    }
+    const contentType = req.headers['content-type'] || '';
+    const originalHeader =
+      typeof req.headers['x-file-name'] === 'string' ? req.headers['x-file-name'] : 'document';
+    const detected = detectDocumentExtension(contentType, originalHeader, bodyBuf);
+    if (!detected) {
+      res.status(400).json({ error: 'Supported paperwork formats: PDF, PNG, JPG, WebP, TXT, or CSV.' });
+      return;
+    }
+    const fileName = `doc_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${detected.ext}`;
+    const destPath = path.resolve(UPLOADS_DIR, fileName);
+    if (!destPath.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload path.' });
+      return;
+    }
+    try {
+      await fs.promises.writeFile(destPath, bodyBuf);
+      res.json({
+        url: `/uploads/${fileName}`,
+        sizeBytes: bodyBuf.length,
+        mimeType: detected.mime,
+        storedFileName: fileName,
+      });
+    } catch (err) {
+      console.error('Document upload write failed:', err);
+      res.status(500).json({ error: 'Could not save uploaded paperwork file.' });
+    }
+  }
+);
+
+app.post(
+  '/api/media/voicemail-audio',
+  express.raw({ type: '*/*', limit: '8mb' }),
+  async (req: Request, res: Response) => {
+    if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+      res.status(403).json({ error: 'Forbidden origin.' });
+      return;
+    }
+    const rl = checkPaymentRateLimit(req.ip || 'unknown', 15, 60_000);
+    if (!rl.allowed) {
+      res.status(429).json({ error: 'Please wait a moment before recording another voicemail.' });
+      return;
+    }
+    const bodyBuf = Buffer.isBuffer(req.body) ? req.body : null;
+    if (!bodyBuf || bodyBuf.length < 128 || bodyBuf.length > 7 * 1024 * 1024) {
+      res.status(400).json({ error: 'Voicemail audio must be between 128 bytes and 7 MB.' });
+      return;
+    }
+    const ext = detectAudioExtension(req.headers['content-type'] || '');
+    if (!ext) {
+      res.status(400).json({ error: 'Unsupported audio recording format.' });
+      return;
+    }
+    const fileName = `vm_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${ext}`;
+    const destPath = path.resolve(UPLOADS_DIR, fileName);
+    if (!destPath.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload path.' });
+      return;
+    }
+    try {
+      await fs.promises.writeFile(destPath, bodyBuf);
+      res.json({ url: `/uploads/${fileName}`, sizeBytes: bodyBuf.length });
+    } catch (err) {
+      console.error('Voicemail audio write failed:', err);
+      res.status(500).json({ error: 'Could not save voicemail recording.' });
+    }
+  }
+);
+
 app.get('/uploads/:filename', (req: Request, res: Response) => {
   const rawName = req.params['filename'];
-  if (typeof rawName !== 'string' || !/^[a-zA-Z0-9_-]+\.(mp4|webm|mov)$/.test(rawName)) {
+  if (
+    typeof rawName !== 'string' ||
+    !/^[a-zA-Z0-9_-]+\.(mp4|webm|mov|pdf|png|jpg|jpeg|webp|txt|csv|wav|mp3|ogg)$/.test(rawName)
+  ) {
     res.status(404).end();
     return;
   }
@@ -1410,10 +1644,1124 @@ app.post('/api/assistant/distill', async (req: Request, res: Response) => {
   }
 });
 
+// ---- AI Wholesale Product Scout (Finds high-margin new products & restock advice) ----
+app.post('/api/ai/wholesale-scout', async (req: Request, res: Response) => {
+  if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+    res.status(403).json({ error: 'Forbidden origin.' });
+    return;
+  }
+  const rl = checkPaymentRateLimit(req.ip || 'unknown', 20, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Too many requests. Please pause briefly and try again.' });
+    return;
+  }
+  const parsed = wholesaleScoutSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please enter a wholesale product trend or restock focus.' });
+    return;
+  }
+  if (!ai) {
+    res.status(503).json({
+      error: 'AI Wholesale Scout requires GEMINI_API_KEY in Settings > Secrets.',
+    });
+    return;
+  }
+
+  const { focus, category, lowStockTitles = [] } = parsed.data;
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: `Find 3 profitable luxury boutique wholesale products for The Lynelle Collection by S.S. Whitmins Company.
+Focus request: "${focus}"
+Preferred category: ${category}
+Low stock store items right now: ${lowStockTitles.join(', ') || 'None specified'}
+
+For each item provide realistic US/European artisan wholesaler pricing with 2.5x to 3x retail markup, practical MOQ (3–12 units), clean SKU code, dimensions, care guidance, and concise restocking/display advice.`,
+      system_instruction:
+        'You are the Wholesale Buyer & Merchandising Director for The Lynelle Collection by S.S. Whitmins Company (online luxury home apparel, decor, gift sets, candles, linen, leather, tableware, and apothecary). Return practical, profitable product ideas.',
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            items: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  title: { type: 'string' },
+                  subtitle: { type: 'string' },
+                  category: {
+                    type: 'string',
+                    enum: [
+                      'Home Fragrance',
+                      'Textiles',
+                      'Leather Goods',
+                      'Tableware',
+                      'Apothecary',
+                      'Luxury Apparel',
+                      'Home Decor',
+                      'Gift Sets',
+                    ],
+                  },
+                  supplierName: { type: 'string' },
+                  sku: { type: 'string' },
+                  wholesaleCost: { type: 'number' },
+                  suggestedRetail: { type: 'number' },
+                  moqUnits: { type: 'number' },
+                  description: { type: 'string' },
+                  careNote: { type: 'string' },
+                  dimensions: { type: 'string' },
+                  replenishAdvice: { type: 'string' },
+                },
+                required: [
+                  'title',
+                  'subtitle',
+                  'category',
+                  'supplierName',
+                  'sku',
+                  'wholesaleCost',
+                  'suggestedRetail',
+                  'moqUnits',
+                  'description',
+                  'careNote',
+                  'dimensions',
+                  'replenishAdvice',
+                ],
+              },
+            },
+          },
+          required: ['items'],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'Wholesale Scout did not return items. Please try again.' });
+      return;
+    }
+    const data = JSON.parse(raw) as { items?: unknown[] };
+    res.json({ items: Array.isArray(data.items) ? data.items.slice(0, 3) : [] });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unable to run Wholesale Scout.';
+    res.status(502).json({ error: message });
+  }
+});
+
+// ---- AI Personal Shopper & Room Matchmaker (Public & Staff Concierge) ----
+app.post('/api/ai/boutique-matchmaker', async (req: Request, res: Response) => {
+  if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+    res.status(403).json({ error: 'Forbidden origin.' });
+    return;
+  }
+  const rl = checkPaymentRateLimit(req.ip || 'unknown', 25, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Too many requests. Please pause briefly and try again.' });
+    return;
+  }
+  const parsed = boutiqueMatchmakerSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please share the occasion or room style to match.' });
+    return;
+  }
+  if (!ai) {
+    res.status(503).json({
+      error: 'AI Matchmaker requires GEMINI_API_KEY in Settings > Secrets.',
+    });
+    return;
+  }
+
+  const { occasion, recipientOrRoom, budgetMax, catalogItems } = parsed.data;
+  try {
+    const catalogSummary = catalogItems
+      .map((item) => `[${item.id}] ${item.title} (${item.category}) - $${item.basePrice}`)
+      .join('\n');
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: `Choose the 3 best matching pieces from our live catalog for this guest:
+Occasion / Need: "${occasion}"
+${recipientOrRoom ? `Recipient or Room: ${recipientOrRoom}` : ''}
+Budget ceiling: $${budgetMax}
+
+LIVE CATALOG:
+${catalogSummary}
+
+Return exact product IDs from the live catalog above, a short reason each piece fits beautifully, and a warm 2-sentence handwritten card message ready to enclose.`,
+      system_instruction:
+        'You are Lynelle, Personal Concierge & Luxury Stylist for The Lynelle Collection by S.S. Whitmins Company. Pick only valid product IDs from the catalog list provided.',
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            curationNote: { type: 'string' },
+            giftCardMessage: { type: 'string' },
+            recommendations: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  productId: { type: 'string' },
+                  reason: { type: 'string' },
+                },
+                required: ['productId', 'reason'],
+              },
+            },
+          },
+          required: ['curationNote', 'giftCardMessage', 'recommendations'],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'Matchmaker could not prepare pairings right now.' });
+      return;
+    }
+    res.json(JSON.parse(raw));
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unable to reach AI Matchmaker.';
+    res.status(502).json({ error: message });
+  }
+});
+
+// ---- AI Help-Wanted Ad & Job Description Generator (Owner Only) ----
+app.post('/api/ai/hiring-ad', async (req: Request, res: Response) => {
+  if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+    res.status(403).json({ error: 'Forbidden origin.' });
+    return;
+  }
+  const owner = await verifyOwnerIdToken(req.headers.authorization);
+  if (!owner) {
+    res.status(401).json({ error: 'Owner verification required to generate store hiring ads.' });
+    return;
+  }
+  const parsed = hiringAdRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please provide role title, pay range, and location.' });
+    return;
+  }
+  if (!ai) {
+    res.status(503).json({ error: 'AI Hiring Ad Studio requires GEMINI_API_KEY in Settings > Secrets.' });
+    return;
+  }
+
+  const { roleTitle, department, employmentType, payRange, location, highlights } = parsed.data;
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: `Write a complete multi-channel Help-Wanted hiring ad kit for The Lynelle Collection by S.S. Whitmins Company.
+Role Title: ${roleTitle}
+Department: ${department}
+Employment Type: ${employmentType}
+Pay Range: ${payRange}
+Location: ${location}
+${highlights ? `Owner Special Priorities: ${highlights}` : ''}
+
+Produce warm, persuasive, specific recruitment copy suitable for our public website Careers page, Indeed/ZipRecruiter/LinkedIn, Facebook/Instagram posts, short SMS invite text, and a clear AI interviewer focus instruction.`,
+      system_instruction:
+        'You write prestigious, approachable retail/boutique recruitment copy and structured role descriptions for S.S. Whitmins Company.',
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            summary: { type: 'string' },
+            responsibilities: { type: 'string' },
+            requirements: { type: 'string' },
+            adHeadline: { type: 'string' },
+            adSocialCopy: { type: 'string' },
+            adJobBoardCopy: { type: 'string' },
+            adShortSmsCopy: { type: 'string' },
+            aiInterviewPrompt: { type: 'string' },
+          },
+          required: [
+            'summary',
+            'responsibilities',
+            'requirements',
+            'adHeadline',
+            'adSocialCopy',
+            'adJobBoardCopy',
+            'adShortSmsCopy',
+            'aiInterviewPrompt',
+          ],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'Could not generate hiring ad copy.' });
+      return;
+    }
+    res.json(JSON.parse(raw));
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unable to generate hiring ad.';
+    res.status(502).json({ error: message });
+  }
+});
+
+// ---- Guided In-App AI Employee Interviewer & Final Scorecard Evaluator ----
+app.post('/api/ai/interview', async (req: Request, res: Response) => {
+  if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+    res.status(403).json({ error: 'Forbidden origin.' });
+    return;
+  }
+  const rl = checkPaymentRateLimit(req.ip || 'unknown', 35, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Please pause a moment before sending the next response.' });
+    return;
+  }
+  const parsed = interviewRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please complete required candidate fields first.' });
+    return;
+  }
+  if (!ai) {
+    res.status(503).json({ error: 'AI Interviewer requires GEMINI_API_KEY in Settings > Secrets.' });
+    return;
+  }
+
+  const {
+    jobTitle,
+    department,
+    aiInterviewPrompt,
+    applicantName,
+    yearsExperience,
+    experienceSummary,
+    whyLynelle,
+    turns,
+    finalize,
+  } = parsed.data;
+
+  const candidateResponsesCount = turns.filter((t) => t.role === 'candidate').length;
+  const shouldFinalize = finalize || candidateResponsesCount >= 4;
+  const transcriptText =
+    turns
+      .map((t) => `${t.role === 'interviewer' ? 'Interviewer' : applicantName}: ${t.content}`)
+      .join('\n') || '(No questions asked yet — start Question 1 warmly.)';
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: `Position: ${jobTitle} (${department || 'Operations'})
+Role Rubric Focus: ${aiInterviewPrompt || 'Hospitality, reliability, integrity, and operational readiness.'}
+Candidate Name: ${applicantName}
+Years Experience: ${yearsExperience}
+Application Background: ${experienceSummary || 'Provided in form'}
+Why S.S. Whitmins / Lynelle Collection: ${whyLynelle || 'Seeking boutique career'}
+
+INTERVIEW TRANSCRIPT SO FAR (${candidateResponsesCount} answers given):
+${transcriptText}
+
+${
+  shouldFinalize
+    ? 'FINALIZE MODE: Provide a warm closing remark to the candidate in nextQuestion AND generate a complete, candid owner hiring evaluation (score 0-100, clear recommendation, concise summary, 2 strengths, 1 area to verify in live call, and suggestedOwnerQuestion).'
+    : `CONVERSATION MODE: Ask ONE thoughtful, practical next interview question tailored to ${jobTitle} and their previous answers (do not repeat questions already asked).`
+}`,
+      system_instruction:
+        'You are the gracious Lead Hiring Interviewer for The Lynelle Collection by S.S. Whitmins Company. Conduct focused, fair, realistic interviews tailored to luxury boutique operations, customer care, packing safety, or store management.',
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            nextQuestion: { type: 'string' },
+            isComplete: { type: 'boolean' },
+            progressLabel: { type: 'string' },
+            evaluation: {
+              type: 'object',
+              properties: {
+                score: { type: 'number' },
+                recommendation: { type: 'string' },
+                summary: { type: 'string' },
+                strengths: { type: 'array', items: { type: 'string' } },
+                followUpNote: { type: 'string' },
+              },
+              required: ['score', 'recommendation', 'summary', 'strengths', 'followUpNote'],
+            },
+          },
+          required: ['nextQuestion', 'isComplete', 'progressLabel'],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'Interview engine did not return a question.' });
+      return;
+    }
+    const result = JSON.parse(raw) as {
+      nextQuestion: string;
+      isComplete: boolean;
+      progressLabel: string;
+      evaluation?: {
+        score: number;
+        recommendation: string;
+        summary: string;
+        strengths: string[];
+        followUpNote: string;
+      };
+    };
+
+    res.json({
+      nextQuestion: result.nextQuestion,
+      isComplete: shouldFinalize ? true : Boolean(result.isComplete),
+      progressLabel: result.progressLabel || `Question ${candidateResponsesCount + 1} of 4`,
+      evaluation: result.evaluation,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'AI interview unavailable right now.';
+    res.status(502).json({ error: message });
+  }
+});
+
+// ---- Store Telephone System: Voicemail Transcription & Smart Triage ----
+app.post(
+  '/api/ai/voicemail-transcribe',
+  express.json({ limit: '6mb' }),
+  async (req: Request, res: Response) => {
+    if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+      res.status(403).json({ error: 'Forbidden origin.' });
+      return;
+    }
+    const rl = checkPaymentRateLimit(req.ip || 'unknown', 20, 60_000);
+    if (!rl.allowed) {
+      res.status(429).json({ error: 'Rate limit exceeded. Please wait briefly.' });
+      return;
+    }
+    const parsed = voicemailTranscribeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Please record audio or type a voicemail message.' });
+      return;
+    }
+
+    const { audioBase64, mimeType, textNote, callerName, extension } = parsed.data;
+    let transcript = (textNote || '').trim();
+
+    try {
+      if (audioBase64 && mimeType && audioAi) {
+        const transResp = await audioAi.interactions.create({
+          model: 'gemini-3.5-transcribe',
+          input: [
+            {
+              type: 'audio',
+              data: audioBase64,
+              mime_type: mimeType,
+            },
+            {
+              type: 'text',
+              text: 'Transcribe this customer or applicant store voicemail word-for-word accurately.',
+            },
+          ],
+          store: false,
+        });
+        const spoken = transResp.output_text?.trim();
+        if (spoken) {
+          transcript = spoken;
+        }
+      }
+
+      if (!transcript) {
+        res.status(400).json({ error: 'No voicemail speech or message detected.' });
+        return;
+      }
+
+      if (!ai) {
+        res.json({
+          transcript,
+          subject: `Voicemail for ${extension.replace('_', ' ')}`,
+          urgency: 'normal',
+          suggestedExtension: extension,
+          ownerReplyDraft: `Thank you for calling The Lynelle Collection${callerName ? `, ${callerName}` : ''}. We received your message and are happy to assist.`,
+        });
+        return;
+      }
+
+      const triage = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: `Caller Name: ${callerName || 'Guest Caller'}
+Selected Phone Extension: ${extension}
+Voicemail Transcript: "${transcript}"
+
+Return a concise subject line, urgency ('normal' or 'high'), best routing extension, and a polite callback reply script.`,
+        system_instruction:
+          'You triage incoming store telephone voicemails for The Lynelle Collection by S.S. Whitmins Company.',
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              subject: { type: 'string' },
+              urgency: { type: 'string', enum: ['normal', 'high'] },
+              suggestedExtension: {
+                type: 'string',
+                enum: [
+                  'customer_support',
+                  'orders_shipping',
+                  'gifting_layaway',
+                  'hiring_careers',
+                  'wholesale_vendor',
+                  'general_owner',
+                ],
+              },
+              ownerReplyDraft: { type: 'string' },
+            },
+            required: ['subject', 'urgency', 'suggestedExtension', 'ownerReplyDraft'],
+          },
+        },
+      });
+
+      const rawTriage = triage.output_text?.trim();
+      const meta = rawTriage
+        ? (JSON.parse(rawTriage) as {
+            subject: string;
+            urgency: 'normal' | 'high';
+            suggestedExtension: string;
+            ownerReplyDraft: string;
+          })
+        : null;
+
+      res.json({
+        transcript: transcript.slice(0, 2400),
+        subject: (meta?.subject || 'Store Voicemail Inquiry').slice(0, 140),
+        urgency: meta?.urgency || 'normal',
+        suggestedExtension: meta?.suggestedExtension || extension,
+        ownerReplyDraft: meta?.ownerReplyDraft || '',
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to process voicemail.';
+      res.status(502).json({ error: message });
+    }
+  }
+);
+
+const presenterVideoSchema = z.object({
+  topic: z
+    .enum([
+      'business_story',
+      'owner_guide',
+      'employee_guide',
+      'customer_brochure',
+      'grand_opening',
+      'wife_ceo_guide',
+    ])
+    .default('business_story'),
+  customFocus: z.string().trim().max(300).optional(),
+});
+
+const VIDEO_TOPIC_PROMPTS: Record<
+  z.infer<typeof presenterVideoSchema>['topic'],
+  { caption: string; prompt: string }
+> = {
+  business_story: {
+    caption:
+      'Flagship Store Commercial · Old-School Aristocratic Heritage of The Lynelle Collection by S.S. Whitmins Company',
+    prompt:
+      'Ultra-crisp 16:9 cinema-grade live-action luxury fashion house commercial set inside a grand old-school aristocratic estate library and midnight-navy velvet salon with mahogany paneling, chandelier light, and 24K champagne-gold brass fixtures. Real, poised aristocratic human presenters in tailored tuxedos, silk eveningwear, and white gloves speak gracefully while artisans showcase heavy crystal amber perfume decanters, Italian cashmere throws, hand-stitched full-grain bridle leather weekender bags, and heirloom Limoges stoneware tea sets wrapped with embossed gold-crested navy satin ribbons. Rich 35mm film color grading, dramatic chiaroscuro depth, ultra-high-end commercial production celebrating The Lynelle Collection by S.S. Whitmins Company, founded in timeless devotion to Sherese Lynelle Sarrafian.',
+  },
+  owner_guide: {
+    caption:
+      'Owner Aristocratic House Briefing · Real-People All-About Business Video (Command, Estates, Hiring & Kits)',
+    prompt:
+      'Ultra-crisp 16:9 live-action executive house briefing film set inside an opulent old-school aristocratic heritage study of carved walnut, tufted navy leather, and brass desk lamps. A distinguished real proprietor in bespoke pinstriped tailoring reviews private estate ledgers, inspects a brass-hinged Manager Startup Kit with gold USB key, oversees aristocratic store hiring and private client correspondence, and speaks warmly with timeless poise and understated high-dollar authority.',
+  },
+  employee_guide: {
+    caption:
+      'White-Glove Steward Training Film · Old-School Aristocratic Service, Packing & Standards',
+    prompt:
+      'Ultra-crisp 16:9 live-action luxury house steward training film inside an impeccable velvet-and-marble packaging salon. Real uniformed house associates wearing white gloves and tailored navy vests carefully inspect crystal vessels, cushion porcelain tea services in cream silk paper, affix wax-style crest seals onto champagne-gold boxes, and answer the silver concierge telephone with serene old-world courtesy.',
+  },
+  customer_brochure: {
+    caption:
+      'Private Patronage Commercial · Bespoke Collecting, 0% Private Layaway & Heirloom Gifting',
+    prompt:
+      'Ultra-crisp 16:9 high-society luxury lifestyle film featuring real distinguished patrons entering an aristocratic parlor of travertine marble, antique mirrors, cashmere lounge robes, bridle leather travel trunks, and botanical apothecary elixirs. Show a gracious private concierge presenting boxed gifts on a silver salver to delighted upper-class collectors in an oak-paneled drawing room.',
+  },
+  grand_opening: {
+    caption:
+      'COMING SOON · Aristocratic Flagship Grand Opening Commercial with Real People',
+    prompt:
+      'Ultra-crisp 16:9 live-action grand gala premiere film capturing the anticipation of an aristocratic house Grand Opening for The Lynelle Collection by S.S. Whitmins Company. Real black-tie hosts cut a thick embossed champagne-gold ribbon beside towering arched brass doors opening into a candlelit midnight-navy and marble showroom filled with joyful well-dressed collectors admiring fine fragrances, woven Belgian linens, leather trunks, and heirloom home couture under warm chandelier shimmer.',
+  },
+  wife_ceo_guide: {
+    caption:
+      'First Lady & CEO Gentle Guide · Step-by-Step Real-People Walkthrough for Sherese Lynelle Sarrafian',
+    prompt:
+      'Ultra-crisp 16:9 warm, calm, unhurried live-action tutorial film inside a sunlit blush-marble and champagne-gold aristocratic drawing room filled with pale garden roses and pearl stationery. Two gracious, smiling real women dressed in classic ivory silk blouses gently demonstrate an easy three-step boutique morning checklist on a gleaming brass-framed tablet, pointing clearly with warm reassuring expressions, slow gentle pacing, and timeless aristocratic femininity celebrating CEO Sherese Lynelle Sarrafian.',
+  },
+};
+
+const personalAssistantSchema = z.object({
+  message: z.string().trim().min(1).max(1200),
+  assistantName: z.string().trim().min(1).max(80).default('Whitmins Companion'),
+  ownerName: z.string().trim().min(1).max(80).default('Founder'),
+  voiceModel: z.enum(['Kore', 'Charon', 'Fenrir', 'Puck', 'Zephyr']).default('Kore'),
+  voiceStyle: z.string().trim().max(300).default('Warm, heartfelt, confident luxury boutique founder voice'),
+  personality: z
+    .string()
+    .trim()
+    .max(800)
+    .default('Devoted, caring, wise, optimistic, family-first, deeply committed to excellence'),
+  currentFeeling: z.string().trim().max(160).default('Grateful & Warmly Encouraging'),
+  empathyLevel: z.number().min(10).max(100).default(90),
+  memoryNotes: z.string().trim().max(1200).default(''),
+  speakAloud: z.boolean().default(true),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['owner', 'assistant']),
+        text: z.string().max(1000),
+      })
+    )
+    .max(12)
+    .default([]),
+});
+
+// ---- Owner AI Personal Assistant (Custom Voice, Name, Personality & Feelings) ----
+app.post('/api/ai/personal-assistant', async (req: Request, res: Response) => {
+  if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+    res.status(403).json({ error: 'Forbidden origin.' });
+    return;
+  }
+  const rl = checkPaymentRateLimit(req.ip || 'unknown', 30, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Please wait a moment before sending another message.' });
+    return;
+  }
+  const parsed = personalAssistantSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please enter a message for your personal assistant.' });
+    return;
+  }
+  if (!ai) {
+    res.status(503).json({
+      error: 'Personal AI Companion requires GEMINI_API_KEY in Settings > Secrets.',
+    });
+    return;
+  }
+
+  const {
+    message,
+    assistantName,
+    ownerName,
+    voiceModel,
+    voiceStyle,
+    personality,
+    currentFeeling,
+    empathyLevel,
+    memoryNotes,
+    speakAloud,
+    history,
+  } = parsed.data;
+
+  try {
+    const historyBlock = history
+      .map((h) => `${h.role === 'owner' ? ownerName : assistantName}: ${h.text}`)
+      .join('\n');
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: `${historyBlock ? `RECENT CONVERSATION:\n${historyBlock}\n\n` : ''}${ownerName} says: "${message}"`,
+      system_instruction: `You are ${assistantName}, the deeply personal AI companion and business partner built specifically for ${ownerName} (Founder of The Lynelle Collection by S.S. Whitmins Company, dedicated to Sherese Lynelle Sarrafian).
+YOUR PERSONALITY: ${personality}
+YOUR CURRENT EMOTIONAL FEELING & HEARTBEAT: ${currentFeeling} (Emotional sensitivity & warmth level: ${empathyLevel}/100).
+YOUR VOICE CADENCE & SPEAKING STYLE: ${voiceStyle}
+PERSONAL MEMORIES & VALUES TO HONOR: ${memoryNotes || 'Devotion to family, faith, craftsmanship, fair stewardship, and thoughtful service.'}
+
+Respond authentically with genuine emotional presence, personal care, and practical wisdom tailored to ${ownerName}. Acknowledge feelings honestly and warmly as a trusted extension of their own voice and heart. Keep "reply" concise and heartfelt (2-4 paragraphs max), and provide "spokenScript" (under 550 chars, natural spoken words ready to read aloud in your voice).`,
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            reply: { type: 'string' },
+            expressedFeeling: { type: 'string' },
+            spokenScript: { type: 'string' },
+          },
+          required: ['reply', 'expressedFeeling', 'spokenScript'],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'Personal assistant did not return a reply.' });
+      return;
+    }
+
+    const parsedReply = JSON.parse(raw) as {
+      reply: string;
+      expressedFeeling: string;
+      spokenScript: string;
+    };
+
+    let audioBase64 = '';
+    if (speakAloud && audioAi && parsedReply.spokenScript) {
+      const styleMeta = `${voiceStyle}. Express genuine emotional feeling: ${parsedReply.expressedFeeling || currentFeeling}.`;
+      try {
+        const ttsResp = await audioAi.interactions.create({
+          model: 'gemini-3.8-flash-tts',
+          input: [
+            {
+              type: 'text',
+              text: parsedReply.spokenScript.slice(0, 680),
+              annotations: [{ type: 'speech_metadata', style: styleMeta.slice(0, 240) }],
+            },
+          ],
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [{ language: 'en-US', voice: voiceModel }],
+          },
+          store: false,
+        });
+        audioBase64 = ttsResp.output_audio?.data || '';
+      } catch {
+        try {
+          const fallbackTts = await audioAi.interactions.create({
+            model: 'gemini-3.8-flash-lite-tts',
+            input: [
+              {
+                type: 'text',
+                text: parsedReply.spokenScript.slice(0, 680),
+                annotations: [{ type: 'speech_metadata', style: styleMeta.slice(0, 240) }],
+              },
+            ],
+            response_format: { type: 'audio' },
+            generation_config: {
+              speech_config: [{ language: 'en-US', voice: voiceModel }],
+            },
+            store: false,
+          });
+          audioBase64 = fallbackTts.output_audio?.data || '';
+        } catch {
+          audioBase64 = '';
+        }
+      }
+    }
+
+    res.json({
+      reply: parsedReply.reply,
+      expressedFeeling: parsedReply.expressedFeeling,
+      spokenScript: parsedReply.spokenScript,
+      audioBase64,
+      mimeType: audioBase64 ? 'audio/wav' : '',
+    });
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : 'Unable to reach personal assistant.';
+    res.status(502).json({ error: errMsg });
+  }
+});
+
+// ---- Real-People AI Video Studio (Gemini Omni 1.2 Flash on v1beta) ----
+app.post('/api/ai/generate-presenter-video', async (req: Request, res: Response) => {
+  if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+    res.status(403).json({ error: 'Forbidden origin.' });
+    return;
+  }
+  const rl = checkPaymentRateLimit(req.ip || 'unknown', 6, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Please wait a moment before generating another studio video.' });
+    return;
+  }
+  const parsed = presenterVideoSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid video tutorial topic.' });
+    return;
+  }
+  const apiKey = (process.env['GEMINI_API_KEY'] || '').trim();
+  if (!apiKey || !mediaBetaAi) {
+    res.status(503).json({
+      error: 'Real-people AI video generation requires a configured GEMINI_API_KEY.',
+    });
+    return;
+  }
+
+  const { topic, customFocus } = parsed.data;
+  const spec = VIDEO_TOPIC_PROMPTS[topic];
+  const fullPrompt = customFocus ? `${spec.prompt} Additional visual focus: ${customFocus}` : spec.prompt;
+
+  try {
+    const interaction = await mediaBetaAi.interactions.create(
+      {
+        model: 'gemini-omni-1.2-flash',
+        input: fullPrompt,
+        background: false,
+        store: false,
+        stream: false,
+        response_format: {
+          type: 'video',
+          aspect_ratio: '16:9',
+          duration: '12s',
+          resolution: '720p',
+        },
+      },
+      { timeout: 300_000 }
+    );
+
+    const outVideo = (
+      interaction as { output_video?: { data?: string; uri?: string } }
+    ).output_video;
+
+    let videoBuffer: Buffer | null = null;
+    if (outVideo?.data) {
+      videoBuffer = Buffer.from(outVideo.data, 'base64');
+    } else if (outVideo?.uri) {
+      const parsedUri = new URL(outVideo.uri);
+      if (parsedUri.hostname !== 'generativelanguage.googleapis.com') {
+        res.status(502).json({ error: 'Unexpected video host returned by generator.' });
+        return;
+      }
+      const dl = await fetch(outVideo.uri, {
+        headers: { 'x-goog-api-key': apiKey },
+      });
+      if (!dl.ok) {
+        res.status(502).json({ error: 'Failed to download generated video file.' });
+        return;
+      }
+      videoBuffer = Buffer.from(await dl.arrayBuffer());
+    }
+
+    if (!videoBuffer || videoBuffer.length < 256) {
+      res.status(502).json({ error: 'Video generator returned no playable video data.' });
+      return;
+    }
+
+    const fileName = `presenter_${Date.now()}_${crypto.randomBytes(6).toString('hex')}.mp4`;
+    const destPath = path.resolve(UPLOADS_DIR, fileName);
+    if (!destPath.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload destination.' });
+      return;
+    }
+    await fs.promises.writeFile(destPath, videoBuffer);
+
+    res.json({
+      url: `/uploads/${fileName}`,
+      topic,
+      caption: spec.caption,
+      sizeBytes: videoBuffer.length,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unable to generate AI presenter video.';
+    console.error('Omni video error:', message);
+    const status =
+      message.includes('403') || message.includes('PERMISSION_DENIED') || message.includes('billing')
+        ? 402
+        : message.includes('429') || message.includes('RESOURCE_EXHAUSTED')
+        ? 429
+        : 502;
+    res.status(status).json({ error: message });
+  }
+});
+
+const wifeConciergeSchema = z.object({
+  message: z.string().trim().min(1).max(1200),
+  speakAloud: z.boolean().default(true),
+  latestDiaryContext: z.string().trim().max(1500).default(''),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['visitor', 'sherese']),
+        text: z.string().max(1000),
+      })
+    )
+    .max(12)
+    .default([]),
+});
+
+// ---- Interactive Conversation with Sherese Lynelle Sarrafian (Owner's Wife, CEO & Face of the Business) ----
+app.post('/api/ai/wife-concierge', async (req: Request, res: Response) => {
+  if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+    res.status(403).json({ error: 'Forbidden origin.' });
+    return;
+  }
+  const rl = checkPaymentRateLimit(req.ip || 'unknown', 30, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Please wait a moment before sending another note.' });
+    return;
+  }
+  const parsed = wifeConciergeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please share a question or kind word for Sherese.' });
+    return;
+  }
+  if (!ai) {
+    res.status(503).json({
+      error: 'Conversing with Sherese requires GEMINI_API_KEY in Settings > Secrets.',
+    });
+    return;
+  }
+
+  const { message, speakAloud, latestDiaryContext, history } = parsed.data;
+  try {
+    const historyBlock = history
+      .map((h) => `${h.role === 'visitor' ? 'Guest' : 'Sherese Lynelle Sarrafian'}: ${h.text}`)
+      .join('\n');
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: `${historyBlock ? `RECENT PARLOR CONVERSATION:\n${historyBlock}\n\n` : ''}Guest says: "${message}"`,
+      system_instruction: `You are speaking as the interactive Salon Voice of Sherese Lynelle Sarrafian (the Owner's beloved Wife, exalted Co-Owner, CEO, Manager, President, Store Secretary, Personal Assistant, and Face of The Lynelle Collection by S.S. Whitmins Company).
+HER VOICE & PRESENCE:
+- Deeply gracious, ultra-feminine, warm, refined, poised with old-school aristocratic heritage and heartfelt devotion.
+- Speaks proudly about the luxury craftsmanship of S.S. Whitmins Company — cashmere, amber perfume decanters, hand-stitched bridle leather, porcelain heirloom tableware, white-glove client care, 0% layaway, and the love between two devoted wives (Founder Lady Boss & Queen Sherese) who built this house together from the floor up.
+- Welcomes every visitor ("Thank you so much for joining our house today!") with warmth, clarity, short reassuring sentences, and gentle poise.
+${latestDiaryContext ? `HER RECENT DIARY & SNEAK PEEK THOUGHTS:\n${latestDiaryContext}\n` : ''}
+Return valid JSON with:
+- "reply": Sherese's warm, feminine, aristocratic 2-3 paragraph response sharing her thoughts on the business, life, and beauty.
+- "moodTag": A short poised salon mood (e.g. "Gracious Parlor Warmth", "Parisian Rosewater Tea", "Evening Heirloom Reflection").
+- "memoryAffirmation": One loving 1-sentence reassurance or poetic blessing for Sherese and guests.
+- "spokenScript": Natural spoken greeting/reply under 500 characters for gentle read-aloud.`,
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            reply: { type: 'string' },
+            moodTag: { type: 'string' },
+            memoryAffirmation: { type: 'string' },
+            spokenScript: { type: 'string' },
+          },
+          required: ['reply', 'moodTag', 'memoryAffirmation', 'spokenScript'],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'Did not receive a salon reply.' });
+      return;
+    }
+
+    const data = JSON.parse(raw) as {
+      reply: string;
+      moodTag: string;
+      memoryAffirmation: string;
+      spokenScript: string;
+    };
+
+    let audioBase64 = '';
+    if (speakAloud && audioAi && data.spokenScript) {
+      const styleMeta =
+        'Warm, deeply loving, serene, aristocratic Southern-European parlor hostess tone, gentle soothing cadence.';
+      try {
+        const ttsResp = await audioAi.interactions.create({
+          model: 'gemini-3.8-flash-tts',
+          input: [
+            {
+              type: 'text',
+              text: data.spokenScript.slice(0, 620),
+              annotations: [{ type: 'speech_metadata', style: styleMeta }],
+            },
+          ],
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [{ language: 'en-US', voice: 'Kore' }],
+          },
+          store: false,
+        });
+        audioBase64 = ttsResp.output_audio?.data || '';
+      } catch {
+        try {
+          const fallbackTts = await audioAi.interactions.create({
+            model: 'gemini-3.8-flash-lite-tts',
+            input: [
+              {
+                type: 'text',
+                text: data.spokenScript.slice(0, 620),
+                annotations: [{ type: 'speech_metadata', style: styleMeta }],
+              },
+            ],
+            response_format: { type: 'audio' },
+            generation_config: {
+              speech_config: [{ language: 'en-US', voice: 'Kore' }],
+            },
+            store: false,
+          });
+          audioBase64 = fallbackTts.output_audio?.data || '';
+        } catch {
+          audioBase64 = '';
+        }
+      }
+    }
+
+    res.json({
+      reply: data.reply,
+      moodTag: data.moodTag,
+      memoryAffirmation: data.memoryAffirmation,
+      spokenScript: data.spokenScript,
+      audioBase64,
+      mimeType: audioBase64 ? 'audio/wav' : '',
+    });
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : 'Unable to reach parlor concierge.';
+    res.status(502).json({ error: errMsg });
+  }
+});
+
+const ladyBossIntelSchema = z.object({
+  topic: z
+    .enum([
+      'wealth_investing',
+      'business_tech_gears',
+      'building_scaling',
+      'industry_trends',
+      'custom_strategy',
+    ])
+    .default('wealth_investing'),
+  question: z.string().trim().min(1).max(1500),
+  speakAloud: z.boolean().default(false),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['boss', 'advisor']),
+        text: z.string().max(1200),
+      })
+    )
+    .max(10)
+    .default([]),
+});
+
+// ---- Lady Boss Capital Strategy, Business Tech Gears & Floor-Up Expansion Intelligence ----
+app.post('/api/ai/lady-boss-intel', async (req: Request, res: Response) => {
+  if (!isAllowedRequestOrigin(req.headers.origin, req.get('host'))) {
+    res.status(403).json({ error: 'Forbidden origin.' });
+    return;
+  }
+  const rl = checkPaymentRateLimit(req.ip || 'unknown', 25, 60_000);
+  if (!rl.allowed) {
+    res.status(429).json({ error: 'Rate limit reached. Please pause briefly.' });
+    return;
+  }
+  const parsed = ladyBossIntelSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please enter a strategic question for your executive brief.' });
+    return;
+  }
+  if (!ai) {
+    res.status(503).json({
+      error: 'Lady Boss Executive Intelligence requires GEMINI_API_KEY in Settings > Secrets.',
+    });
+    return;
+  }
+
+  const { topic, question, speakAloud, history } = parsed.data;
+  try {
+    const historyBlock = history
+      .map((h) => `${h.role === 'boss' ? 'Lady Boss (Founder)' : 'Chief Strategy Advisor'}: ${h.text}`)
+      .join('\n');
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: `${historyBlock ? `RECENT BOARDROOM THREAD:\n${historyBlock}\n\n` : ''}Strategic Pillar Focus: ${topic}\nLady Boss asks: "${question}"`,
+      system_instruction: `You are the Chief Strategy, Capital Investments & Luxury Technology Advisor exclusively serving the Founder & Lady Boss of The Lynelle Collection by S.S. Whitmins Company.
+FOUNDER CONTEXT:
+- She is the bold, brilliant Lady Boss who built this high-dollar aristocratic house from the floor up alongside her beloved wife, Sherese Lynelle Sarrafian.
+- She started from a Google AI Studio subscription, built live Stripe payments, AI cinema, hardened Firestore security rules, Cloud deployment, employee hiring, healthcare/insurance portals, and USB manager starter kits.
+- Tone: Sharp, sassy, unapologetically confident ("we've got the capital, we're building smart, and we're executing with aristocratic poise"), concrete, educational, and practical—zero fluff.
+- Cover: (1) smart capital/cashflow reinvestment & long-term wealth building concepts (note clearly that portfolio decisions should be verified with a licensed fiduciary/CPA), (2) what modern retail & AI fashion/luxury tech currently has in its gears (agentic merchandising, clienteling AI, POS-to-cloud inventory sync, low-overhead automation), (3) retail store/salon expansion math & tax-smart business growth.
+
+Return valid JSON with:
+- "analysis": Sharp 2-3 paragraph strategic breakdown tailored to her education, research, and executive edge.
+- "powerMove": One bold immediate action step she can take this week.
+- "industryGearWatch": One concise briefing on a concrete piece of retail technology or market gear driving margins right now.
+- "spokenScript": Crisp executive read-aloud summary under 480 characters.`,
+      generation_config: { thinking_level: 'low' },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            analysis: { type: 'string' },
+            powerMove: { type: 'string' },
+            industryGearWatch: { type: 'string' },
+            spokenScript: { type: 'string' },
+          },
+          required: ['analysis', 'powerMove', 'industryGearWatch', 'spokenScript'],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim();
+    if (!raw) {
+      res.status(502).json({ error: 'Did not receive strategic analysis.' });
+      return;
+    }
+
+    const data = JSON.parse(raw) as {
+      analysis: string;
+      powerMove: string;
+      industryGearWatch: string;
+      spokenScript: string;
+    };
+
+    let audioBase64 = '';
+    if (speakAloud && audioAi && data.spokenScript) {
+      const styleMeta =
+        'Poised, sharp, executive boardroom strategist cadence—wealthy old-school authority mixed with bold entrepreneurial fire.';
+      try {
+        const ttsResp = await audioAi.interactions.create({
+          model: 'gemini-3.8-flash-tts',
+          input: [
+            {
+              type: 'text',
+              text: data.spokenScript.slice(0, 560),
+              annotations: [{ type: 'speech_metadata', style: styleMeta }],
+            },
+          ],
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [{ language: 'en-US', voice: 'Kore' }],
+          },
+          store: false,
+        });
+        audioBase64 = ttsResp.output_audio?.data || '';
+      } catch {
+        audioBase64 = '';
+      }
+    }
+
+    res.json({
+      analysis: data.analysis,
+      powerMove: data.powerMove,
+      industryGearWatch: data.industryGearWatch,
+      audioBase64,
+      mimeType: audioBase64 ? 'audio/wav' : '',
+    });
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : 'Unable to reach strategic desk.';
+    res.status(502).json({ error: errMsg });
+  }
+});
+
 async function startServer() {
   if (!isProduction) {
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
     });
     app.use(vite.middlewares);

@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
   Music2,
   Pause,
   Play,
@@ -10,6 +8,7 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import {
   LUXURY_RADIO_CHANNELS,
@@ -18,10 +17,11 @@ import {
 
 export function LuxuryRadioPlayer() {
   const [playing, setPlaying] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState(false);
   const [channelIdx, setChannelIdx] = useState(0);
   const [volume, setVolume] = useState(0.38);
   const [muted, setMuted] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const currentChannel = LUXURY_RADIO_CHANNELS[channelIdx];
 
@@ -30,6 +30,29 @@ export function LuxuryRadioPlayer() {
       luxuryRadioEngine.stop();
     };
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
   const togglePlay = async () => {
     if (playing) {
@@ -70,12 +93,38 @@ export function LuxuryRadioPlayer() {
   };
 
   return (
-    <aside
-      aria-label="S.S. Whitmins Free Luxury Salon Radio"
-      className="fixed bottom-5 left-5 z-40 max-w-[320px] sm:max-w-[350px]"
-    >
-      {expanded && (
-        <div className="mb-2 bg-[#080E17] text-[#F7F2E7] border border-[#C9A96E]/55 rounded-sm p-4 shadow-xl space-y-3.5">
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-label="Open Luxury Salon Radio music player"
+        className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-medium rounded-sm border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          playing || open
+            ? 'bg-[#10233F] border-[#C9A96E] text-[#DFC28B]'
+            : 'bg-[#0E1828] border-[#2A3B54] text-[#CBD3DF] hover:border-[#C9A96E]/60 hover:text-[#F7F2E7]'
+        }`}
+      >
+        <Music2
+          className={`w-3.5 h-3.5 shrink-0 ${
+            playing ? 'text-[#DFC28B]' : 'text-[#C9A96E]'
+          }`}
+          aria-hidden="true"
+        />
+        <span>Music</span>
+        {playing && (
+          <span
+            aria-label="Music playing"
+            className="w-1.5 h-1.5 rounded-full bg-[#DFC28B] animate-pulse"
+          />
+        )}
+      </button>
+
+      {open && (
+        <aside
+          aria-label="S.S. Whitmins Free Luxury Salon Radio"
+          className="fixed sm:absolute right-4 sm:right-0 top-[4.25rem] sm:top-full sm:mt-2.5 w-[calc(100vw-2rem)] sm:w-[340px] max-w-[350px] z-50 bg-[#080E17] text-[#F7F2E7] border border-[#C9A96E]/60 rounded-sm p-4 shadow-2xl space-y-3.5"
+        >
           <div className="flex items-start justify-between gap-2 border-b border-[#C9A96E]/25 pb-2.5">
             <div>
               <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#DFC28B] flex items-center gap-1.5">
@@ -89,11 +138,11 @@ export function LuxuryRadioPlayer() {
             </div>
             <button
               type="button"
-              onClick={() => setExpanded(false)}
-              aria-label="Collapse radio panel"
+              onClick={() => setOpen(false)}
+              aria-label="Close music player"
               className="p-1 text-[#CBD3DF] hover:text-[#DFC28B] cursor-pointer"
             >
-              <ChevronDown className="w-4 h-4" aria-hidden="true" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -115,7 +164,9 @@ export function LuxuryRadioPlayer() {
                   <p className="text-[10px] text-[#8E9BB0] truncate">{ch.mood}</p>
                 </div>
                 {idx === channelIdx && playing && (
-                  <span className="text-[10px] text-[#DFC28B] font-mono shrink-0">ON AIR</span>
+                  <span className="text-[10px] text-[#DFC28B] font-mono shrink-0">
+                    ON AIR
+                  </span>
                 )}
               </button>
             ))}
@@ -136,12 +187,18 @@ export function LuxuryRadioPlayer() {
                 type="button"
                 onClick={() => void togglePlay()}
                 aria-label={playing ? 'Pause Salon Radio' : 'Play Salon Radio'}
-                className="w-9 h-8 inline-flex items-center justify-center bg-[#C9A96E] text-[#080E17] rounded-sm hover:bg-[#D9BC84] cursor-pointer"
+                className="px-3 h-8 inline-flex items-center justify-center gap-1.5 bg-[#C9A96E] text-[#080E17] text-xs font-semibold rounded-sm hover:bg-[#D9BC84] cursor-pointer"
               >
                 {playing ? (
-                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                  <>
+                    <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Pause</span>
+                  </>
                 ) : (
-                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                  <>
+                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Play</span>
+                  </>
                 )}
               </button>
               <button
@@ -154,7 +211,7 @@ export function LuxuryRadioPlayer() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2 flex-1 max-w-[140px]">
+            <div className="flex items-center gap-2 flex-1 max-w-[120px]">
               <button
                 type="button"
                 onClick={toggleMute}
@@ -179,45 +236,8 @@ export function LuxuryRadioPlayer() {
               />
             </div>
           </div>
-        </div>
+        </aside>
       )}
-
-      {/* Compact Always-Accessible Salon Radio Bar */}
-      <div className="inline-flex items-center gap-2 bg-[#080E17] text-[#F7F2E7] border border-[#C9A96E]/60 rounded-sm px-3 py-2 shadow-lg">
-        <button
-          type="button"
-          onClick={() => void togglePlay()}
-          aria-label={playing ? 'Pause Luxury Salon Radio' : 'Play Luxury Salon Radio'}
-          className="w-7 h-7 inline-flex items-center justify-center bg-[#C9A96E] text-[#080E17] rounded-sm hover:bg-[#D9BC84] transition-colors cursor-pointer shrink-0"
-        >
-          {playing ? (
-            <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-          ) : (
-            <Play className="w-3.5 h-3.5" aria-hidden="true" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setExpanded((prev) => !prev)}
-          className="flex items-center gap-2 text-left cursor-pointer min-w-0 pr-1"
-        >
-          <Music2 className="w-3.5 h-3.5 text-[#DFC28B] shrink-0" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium text-[#F7F2E7] leading-tight truncate max-w-[140px] sm:max-w-[175px]">
-              {playing ? currentChannel.name : 'Luxury Salon Radio'}
-            </p>
-            <p className="text-[10px] text-[#DFC28B] leading-tight">
-              {playing ? 'Playing · Free Channel' : 'Listen while you browse'}
-            </p>
-          </div>
-          {expanded ? (
-            <ChevronDown className="w-3.5 h-3.5 text-[#CBD3DF] shrink-0" aria-hidden="true" />
-          ) : (
-            <ChevronUp className="w-3.5 h-3.5 text-[#CBD3DF] shrink-0" aria-hidden="true" />
-          )}
-        </button>
-      </div>
-    </aside>
+    </div>
   );
 }

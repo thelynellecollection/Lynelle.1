@@ -435,6 +435,255 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "displayName", "email", "department", "requestedRole", "shiftNote", "accessTier", "status", "ownerNote", "googleVerified", "createdAt", "updatedAt"]
+    },
+    "StoreCampaign": {
+      "title": "StoreCampaign",
+      "description": "Public storefront promotional spotlight & AI-generated marketing banner managed by the owner or active employees.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 90 },
+        "headline": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "offerText": { "type": "string", "minLength": 10, "maxLength": 360 },
+        "ctaLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "targetView": { "type": "string", "enum": ["catalog", "gifts", "layaway", "community", "rewards"] },
+        "channel": { "type": "string", "enum": ["Storefront", "Instagram", "Facebook", "TikTok", "Google Search"] },
+        "active": { "type": "boolean" },
+        "aiGenerated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "headline", "offerText", "ctaLabel", "targetView", "channel", "active", "aiGenerated", "createdAt", "updatedAt"]
+    },
+    "WholesaleOrder": {
+      "title": "WholesaleOrder",
+      "description": "Operational wholesale replenishment purchase order created and tracked by active employees or the owner without exposing owner financial ledgers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestedByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "sku": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "productTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Home Fragrance", "Textiles", "Leather Goods", "Tableware", "Apothecary", "Luxury Apparel", "Home Decor", "Gift Sets"] },
+        "quantity": { "type": "number" },
+        "wholesaleUnitCost": { "type": "number" },
+        "retailPrice": { "type": "number" },
+        "totalWholesaleCost": { "type": "number" },
+        "status": { "type": "string", "enum": ["ordered", "in_transit", "received"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "requestedByUid", "requestedByName", "supplierName", "sku",
+        "productTitle", "category", "quantity", "wholesaleUnitCost", "retailPrice",
+        "totalWholesaleCost", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "StoreNotification": {
+      "title": "StoreNotification",
+      "description": "Real-time actionable alert for the owner or active staff covering orders, low stock, time-off requests, payroll, comments, and funding.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientRole": { "type": "string", "enum": ["owner", "all_staff"] },
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["order", "stock", "payroll", "leave", "comment", "funding", "staff", "system"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "targetTab": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "recipientRole", "recipientUid", "category", "title", "message", "targetTab", "read", "createdAt", "updatedAt"]
+    },
+    "StaffShift": {
+      "title": "StaffShift",
+      "description": "Employee work calendar shift, sick day, or paid time off request managed by owner and employees.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dateIso": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "startTime": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "endTime": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "shiftType": { "type": "string", "enum": ["scheduled", "sick_day", "pto_day_off", "holiday"] },
+        "approvalStatus": { "type": "string", "enum": ["scheduled", "pending_request", "approved", "declined"] },
+        "reasonNote": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "hoursPlanned": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "employeeUid", "employeeName", "dateIso", "startTime", "endTime", "roleTitle", "shiftType", "approvalStatus", "reasonNote", "hoursPlanned", "createdAt", "updatedAt"]
+    },
+    "PayrollEntry": {
+      "title": "PayrollEntry",
+      "description": "Employee wage and payroll tax withholding record visible to owner and the specific employee only.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "periodLabel": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "hoursWorked": { "type": "number" },
+        "hourlyRate": { "type": "number" },
+        "grossPay": { "type": "number" },
+        "taxWithholding": { "type": "number" },
+        "employerTaxEstimate": { "type": "number" },
+        "netPay": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Direct Deposit", "Business Check", "Zelle / Instant"] },
+        "status": { "type": "string", "enum": ["scheduled", "paid"] },
+        "payDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "employeeUid", "employeeName", "periodLabel", "hoursWorked", "hourlyRate", "grossPay", "taxWithholding", "employerTaxEstimate", "netPay", "paymentMethod", "status", "payDate", "notes", "createdAt", "updatedAt"]
+    },
+    "StoreComment": {
+      "title": "StoreComment",
+      "description": "Customer reviews/comments and employee team shift feedback with owner moderation and official replies.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorRole": { "type": "string", "enum": ["customer", "employee", "owner"] },
+        "topic": { "type": "string", "enum": ["Product Feedback", "Boutique Experience", "Team Shift Note", "Idea & Suggestion"] },
+        "productTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "rating": { "type": "number" },
+        "body": { "type": "string", "minLength": 4, "maxLength": 600 },
+        "ownerReply": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "authorName", "authorRole", "topic", "productTitle", "rating", "body", "ownerReply", "approved", "createdAt", "updatedAt"]
+    },
+    "JobPosting": {
+      "title": "JobPosting",
+      "description": "Public help-wanted job listing and multi-channel recruitment ad copy published by the owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "enum": ["Concierge", "Fulfillment", "Inventory", "Editorial", "Operations"] },
+        "employmentType": { "type": "string", "enum": ["Full-Time", "Part-Time", "Seasonal / Youth", "Flexible Remote"] },
+        "payRange": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "responsibilities": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "requirements": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "adHeadline": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "adSocialCopy": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "adJobBoardCopy": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "adShortSmsCopy": { "type": "string", "minLength": 5, "maxLength": 320 },
+        "aiInterviewPrompt": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "status": { "type": "string", "enum": ["open", "paused", "filled"] },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "department", "employmentType", "payRange", "location", "summary", "responsibilities", "requirements", "adHeadline", "adSocialCopy", "adJobBoardCopy", "adShortSmsCopy", "aiInterviewPrompt", "status", "featured", "createdAt", "updatedAt"]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Private job application and guided AI interview transcript/scorecard isolated to candidate self or owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "applicantEmail": { "type": "string", "format": "email" },
+        "phone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "cityState": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "availability": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "desiredPay": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "yearsExperience": { "type": "number" },
+        "experienceSummary": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "whyLynelle": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "stage": { "type": "string", "enum": ["new_applied", "ai_interviewed", "owner_review", "offer_sent", "hired", "archived"] },
+        "aiScore": { "type": "number" },
+        "aiRecommendation": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "aiSummary": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "aiTranscript": { "type": "string", "minLength": 0, "maxLength": 6000 },
+        "ownerNotes": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "hiredAccessTier": { "type": "string", "enum": ["associate_pass", "lead_pass", "training_pass"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "applicantUid", "jobId", "jobTitle", "applicantName", "applicantEmail", "phone", "cityState", "availability", "desiredPay", "yearsExperience", "experienceSummary", "whyLynelle", "stage", "aiScore", "aiRecommendation", "aiSummary", "aiTranscript", "ownerNotes", "hiredAccessTier", "createdAt", "updatedAt"]
+    },
+    "StoreDocument": {
+      "title": "StoreDocument",
+      "description": "Store paperwork & compliance filing cabinet record (owner-only except staff-shared SOPs).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "folder": { "type": "string", "enum": ["Formation & Legal", "Tax & IRS/MO", "Payroll & Employee Files", "Wholesale Invoices", "Insurance & Leases", "Store Receipts & Banking", "SOPs & Training"] },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "fileSizeBytes": { "type": "number" },
+        "fileUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "referenceNumber": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "expirationDate": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["active", "needs_renewal", "archived"] },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "sharedWithStaff": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "folder", "fileName", "mimeType", "fileSizeBytes", "fileUrl", "referenceNumber", "expirationDate", "status", "notes", "sharedWithStaff", "createdAt", "updatedAt"]
+    },
+    "Voicemail": {
+      "title": "Voicemail",
+      "description": "Store telephone system voicemail message with AI triage summary, extension, and optional audio clip.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "callerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "callerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "callerPhone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "callerEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "extension": { "type": "string", "enum": ["customer_support", "orders_shipping", "gifting_layaway", "hiring_careers", "wholesale_vendor", "general_owner"] },
+        "urgency": { "type": "string", "enum": ["normal", "high"] },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "transcript": { "type": "string", "minLength": 3, "maxLength": 2500 },
+        "audioUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "durationSec": { "type": "number" },
+        "status": { "type": "string", "enum": ["new", "called_back", "resolved"] },
+        "ownerNotes": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "callerUid", "callerName", "callerPhone", "callerEmail", "extension", "urgency", "subject", "transcript", "audioUrl", "durationSec", "status", "ownerNotes", "createdAt", "updatedAt"]
+    },
+    "WifeDiaryEntry": {
+      "title": "WifeDiaryEntry",
+      "description": "Personal diary notes, sneak peeks, memory-aid affirmations, and aristocratic love poems for Sherese Lynelle Sarrafian, readable publicly when published.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "entryType": { "type": "string", "enum": ["diary_thought", "sneak_peek", "memory_affirmation", "poem_note"] },
+        "moodTag": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "mediaUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "publishedToPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "entryType", "moodTag", "title", "body", "mediaUrl", "publishedToPublic", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -492,7 +741,31 @@
     },
     "/storeProducts/{productId}": {
       "schema": { "$ref": "#/entities/StoreProduct" },
-      "description": "Publicly readable owner-curated, AI-added, and wholesaler-imported store products; writable only by owner/admin."
+      "description": "Publicly readable owner/staff-curated, AI-added, and wholesaler-imported store products; writable by owner/admin and active employees."
+    },
+    "/storeCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/StoreCampaign" },
+      "description": "Publicly readable live storefront promotional spotlights."
+    },
+    "/wholesaleOrders/{poId}": {
+      "schema": { "$ref": "#/entities/WholesaleOrder" },
+      "description": "Operational wholesale stock replenishment orders visible and manageable by active employees and the owner."
+    },
+    "/storeNotifications/{notifId}": {
+      "schema": { "$ref": "#/entities/StoreNotification" },
+      "description": "Owner and staff operational alert feed covering orders, low stock, time-off requests, payroll, and comments."
+    },
+    "/staffShifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/StaffShift" },
+      "description": "Work schedule shifts, sick days, and time-off requests managed by the owner and submitted by active employees."
+    },
+    "/payrollEntries/{payId}": {
+      "schema": { "$ref": "#/entities/PayrollEntry" },
+      "description": "Payroll pay stubs and tax withholdings managed by owner and readable only by the owner or the target employee."
+    },
+    "/storeComments/{commentId}": {
+      "schema": { "$ref": "#/entities/StoreComment" },
+      "description": "Customer reviews and employee shift comments moderated by the owner."
     },
     "/ledgerEntries/{entryId}": {
       "schema": { "$ref": "#/entities/LedgerEntry" },
@@ -521,6 +794,28 @@
     "/employees/{employeeId}": {
       "schema": { "$ref": "#/entities/EmployeeAccount" },
       "description": "Separate employee Google sign-ups and team access passes. New requests default strictly to pending; only the owner can approve, suspend, or change pass tier."
+    },
+    "/jobPostings/{jobId}": {
+      "schema": { "$ref": "#/entities/JobPosting" },
+      "description": "Publicly readable help-wanted job postings and outbound hiring ads; writable only by owner/admin."
+    },
+    "/jobApplications/{appId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "Candidate applications and AI interview scorecards/transcripts scoped strictly to owning applicant or owner/admin."
+    },
+    "/storeDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/StoreDocument" },
+      "description": "Owner store paperwork & filing cabinet; strictly admin-only except SOP documents marked sharedWithStaff."
+    },
+    "/voicemails/{vmId}": {
+      "schema": { "$ref": "#/entities/Voicemail" },
+      "description": "Store telephone system voicemails isolated to verified caller create/read or owner/admin management."
+    },
+    "/wifeDiary/{entryId}": {
+      "schema": { "$ref": "#/entities/WifeDiaryEntry" },
+      "description": "Sherese Lynelle Sarrafian diary thoughts, sneak peeks, affirmations, and aristocratic tribute poems (public read when published, admin write)."
     }
   }
 }
+
+

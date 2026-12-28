@@ -566,6 +566,29 @@ export function OwnerAutopilotDesk({
           </div>
         </div>
 
+        <div className="p-4 bg-[#10233F] border border-[#C9A96E]/55 rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <p className="text-xs font-semibold text-[#DFC28B]">1-Click Daily Store Operator</p>
+            <p className="text-xs text-[#CBD3DF]">
+              Automatically refreshes seasonal storefront copy, launches a high-margin product drop, publishes a Journal care post, adds a concierge tip, and drafts pending client emails.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={runningAutopilot || !draft.autopilotEnabled}
+            onClick={() => {
+              const dailyDirective =
+                'Run today’s full store operations: refine hero subtitle and featured copy, launch one fresh luxury heirloom product with healthy 2.8x margin, publish a Journal story, add a care note for Lynelle AI, and draft warm replies to pending emails.';
+              setDirective(dailyDirective);
+              void runAutopilot(dailyDirective);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-semibold bg-[#C9A96E] text-[#080E17] rounded-sm hover:bg-[#D9BC84] disabled:opacity-50 shrink-0 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
+            {runningAutopilot ? 'Running Today’s Store...' : 'Run Whole Store Today'}
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {QUICK_DIRECTIVES.map((preset) => (
             <button

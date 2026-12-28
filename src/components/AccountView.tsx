@@ -1,5 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { LogOut, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  CalendarClock,
+  CheckSquare,
+  ChevronDown,
+  ChevronUp,
+  Gift,
+  Heart,
+  LogOut,
+  MessageCircle,
+  ShieldCheck,
+  ShoppingBag,
+  Square,
+  Video,
+} from 'lucide-react';
 import type {
   AutopilotLog,
   AutopilotPlan,
@@ -11,28 +26,42 @@ import type {
   CustomerSubscriptionStatus,
   EmployeeAccountRecord,
   GiveawayEntry,
+  JobAdStatus,
+  JobApplicationRecord,
+  JobPostingRecord,
   KnowledgeNote,
   LayawayPlan,
   LedgerEntry,
   LinkedAppRecord,
+  NotificationCategory,
+  NotificationPreferences,
   OrderRecord,
   PaymentBrand,
   PaymentMethodRecord,
   PaymentProvider,
   PaymentSystemStatus,
+  PayrollEntryRecord,
   Product,
   ProductCategory,
+  ShiftApprovalStatus,
   SiteContent,
   SocialAppProvider,
+  StaffShiftRecord,
+  StoreCommentRecord,
+  StoreDocumentRecord,
   StoreEmail,
+  StoreNotification,
   UserProfile,
   ViewRoute,
+  VoicemailRecord,
   WholesaleCatalogItem,
+  WholesaleOrderRecord,
 } from '../types';
 import { formatCurrency } from '../utils/commerce';
 import { ConnectedAppsPanel } from './ConnectedAppsPanel';
 import { PaymentMethodsPanel } from './PaymentMethodsPanel';
 import { MissouriLegalHubView } from './MissouriLegalHubView';
+import { PWAInstallButton } from './PWAInstallButton';
 import { OwnerSiteEditor } from './owner/OwnerSiteEditor';
 import { WholesalerMarketplace } from './owner/WholesalerMarketplace';
 import { BusinessBooksPanel } from './owner/BusinessBooksPanel';
@@ -40,6 +69,18 @@ import { OwnerPhoneCommsDesk } from './owner/OwnerPhoneCommsDesk';
 import { OwnerAutopilotDesk } from './owner/OwnerAutopilotDesk';
 import { OwnerStoreEmailDesk } from './owner/OwnerStoreEmailDesk';
 import { TeamAndSubscribersPanel } from './owner/TeamAndSubscribersPanel';
+import { OwnerNotificationsDesk } from './owner/OwnerNotificationsDesk';
+import { StaffSchedulePayrollPanel } from './owner/StaffSchedulePayrollPanel';
+import { LiveBusinessChecklist } from './owner/LiveBusinessChecklist';
+import { OwnerHiringCenter } from './owner/OwnerHiringCenter';
+import { StoreFilesCabinet } from './owner/StoreFilesCabinet';
+import { OwnerSettingsAndAllAccessHub } from './owner/OwnerSettingsAndAllAccessHub';
+import { PersonalAiCompanionPanel } from './owner/PersonalAiCompanionPanel';
+import { MailedCouponBookStudio } from './owner/MailedCouponBookStudio';
+import { BenefitsAndInsuranceHub } from './owner/BenefitsAndInsuranceHub';
+import { OperationsHandOffGuide } from './OperationsHandOffGuide';
+import { StoreCommentsSection } from './StoreCommentsSection';
+import { ProgramsAndEventsPlanner } from './ProgramsAndEventsPlanner';
 
 interface AccountViewProps {
   portalOnly: 'customer' | 'owner';
@@ -128,6 +169,12 @@ interface AccountViewProps {
     quantity: number,
     retailPrice: number
   ) => Promise<void>;
+  wholesaleOrders: WholesaleOrderRecord[];
+  onRestockProduct: (productId: string, addUnits: number) => Promise<void>;
+  onUpdateWholesaleOrderStatus: (
+    poId: string,
+    status: WholesaleOrderRecord['status']
+  ) => Promise<void>;
   onUpdateOrderStatus: (orderId: string, status: OrderRecord['status']) => Promise<void>;
   onAddLedgerEntry: (entry: Omit<LedgerEntry, 'id' | 'ownerId'>) => Promise<void>;
   onToggleLedgerStatus: (entry: LedgerEntry) => Promise<void>;
@@ -158,19 +205,160 @@ interface AccountViewProps {
     patch: Partial<Pick<EmployeeAccountRecord, 'status' | 'accessTier' | 'ownerNote'>>
   ) => Promise<void>;
   onDeleteEmployee: (uid: string) => Promise<void>;
+  savedProducts: Product[];
+  onQuickAddProduct: (product: Product, variantId: string) => void;
+  onToggleSaveProduct: (productId: string) => void;
+  onOpenAssistant: () => void;
+  // Notifications, Staff Calendar/Payroll & Comments
+  notifications: StoreNotification[];
+  notificationPrefs: NotificationPreferences;
+  onSaveNotificationPrefs: (next: NotificationPreferences) => void;
+  onMarkNotificationRead: (notifId: string) => Promise<void>;
+  onMarkAllNotificationsRead: () => Promise<void>;
+  onDeleteNotification: (notifId: string) => Promise<void>;
+  onSendBroadcastNotice: (input: {
+    recipientRole: 'owner' | 'all_staff';
+    category: NotificationCategory;
+    title: string;
+    message: string;
+    targetTab: string;
+  }) => Promise<void>;
+  shifts: StaffShiftRecord[];
+  payrollEntries: PayrollEntryRecord[];
+  onCreateShift: (shift: Omit<StaffShiftRecord, 'id' | 'createdAtLabel'>) => Promise<void>;
+  onUpdateShiftStatus: (shiftId: string, approvalStatus: ShiftApprovalStatus) => Promise<void>;
+  onDeleteShift: (shiftId: string) => Promise<void>;
+  onCreatePayrollEntry: (entry: Omit<PayrollEntryRecord, 'id'>) => Promise<void>;
+  onMarkPayrollPaid: (payId: string) => Promise<void>;
+  comments: StoreCommentRecord[];
+  onApproveComment: (commentId: string, approved: boolean) => Promise<void>;
+  onReplyComment: (commentId: string, reply: string) => Promise<void>;
+  onDeleteComment: (commentId: string) => Promise<void>;
+  // Hiring, Files, Voicemails, Videos & Kits
+  jobPostings: JobPostingRecord[];
+  jobApplications: JobApplicationRecord[];
+  storeDocuments: StoreDocumentRecord[];
+  voicemails: VoicemailRecord[];
+  onSaveJobPosting: (job: Omit<JobPostingRecord, 'createdAtLabel'>) => Promise<void>;
+  onUpdateJobStatus: (job: JobPostingRecord, status: JobAdStatus) => Promise<void>;
+  onUpdateJobApplication: (
+    appId: string,
+    patch: Partial<Pick<JobApplicationRecord, 'stage' | 'ownerNotes' | 'hiredAccessTier'>>
+  ) => Promise<void>;
+  onUpdateVoicemail: (
+    vmId: string,
+    patch: Partial<Pick<VoicemailRecord, 'status' | 'ownerNotes' | 'urgency'>>
+  ) => Promise<void>;
+  onCreateStoreDocument: (
+    docData: Omit<StoreDocumentRecord, 'id' | 'ownerId' | 'createdAtLabel'>
+  ) => Promise<void>;
+  onUpdateStoreDocument: (
+    docId: string,
+    patch: Partial<
+      Pick<
+        StoreDocumentRecord,
+        | 'title'
+        | 'folder'
+        | 'referenceNumber'
+        | 'expirationDate'
+        | 'status'
+        | 'notes'
+        | 'sharedWithStaff'
+      >
+    >
+  ) => Promise<void>;
+  onDeleteStoreDocument: (docId: string) => Promise<void>;
+  onOpenPublicCareers: (jobId?: string) => void;
+  onEmailOwnerVideo: (input: {
+    recipientEmail: string;
+    videoUrl: string;
+    topicTitle: string;
+    note: string;
+  }) => Promise<void>;
+  onDispatchManagerKit: (input: {
+    managerName: string;
+    storeLocation: string;
+    partnerCompany: string;
+    shippingAddress: string;
+    includeUsb: boolean;
+  }) => Promise<void>;
+  onGrantAdminAccess?: (uid: string, displayName: string, email: string) => Promise<void>;
   feedback: string;
 }
 
 type OwnerTab =
+  | 'overview'
+  | 'hiring'
+  | 'files'
+  | 'comms'
+  | 'assistant'
+  | 'coupons'
+  | 'benefits'
+  | 'settings'
+  | 'notifications'
   | 'access'
+  | 'schedule_payroll'
   | 'autopilot'
   | 'email'
   | 'site'
   | 'wholesale'
+  | 'guide'
   | 'books'
   | 'missouri'
-  | 'comms'
   | 'editorial';
+
+const OWNER_LAUNCH_STEPS: Array<{
+  id: string;
+  title: string;
+  description: string;
+  tab: OwnerTab;
+  ctaLabel: string;
+}> = [
+  {
+    id: 'branding',
+    title: 'Customize Welcome Text & Greeting',
+    description: 'Polish your homepage headline, dedication note, and welcome video message.',
+    tab: 'site',
+    ctaLabel: 'Open Site Editor',
+  },
+  {
+    id: 'products',
+    title: 'Review Inventory & Wholesale Catalog',
+    description: 'Add original house pieces or import wholesale products with custom retail pricing.',
+    tab: 'wholesale',
+    ctaLabel: 'Open Wholesale',
+  },
+  {
+    id: 'email',
+    title: 'Verify Store Email & Client Policies',
+    description: 'Confirm your official contact address, signature, shipping, and return summary.',
+    tab: 'email',
+    ctaLabel: 'Open Store Email',
+  },
+  {
+    id: 'team',
+    title: 'Approve Staff & Manage Subscribers',
+    description: 'Review pending employee requests and approve VIP Collector or Patron tiers.',
+    tab: 'access',
+    ctaLabel: 'Team & Subscribers',
+  },
+  {
+    id: 'taxes',
+    title: 'Set Missouri Tax Rate, Books & Legal',
+    description: 'Confirm your Missouri tax reserve rate, filing checklist, and order ledger.',
+    tab: 'missouri',
+    ctaLabel: 'Missouri Legal',
+  },
+  {
+    id: 'autopilot',
+    title: 'Preview AI Voice Concierge & Autopilot',
+    description: 'Check how Lynelle greets callers 24/7 and drafts seasonal campaigns.',
+    tab: 'autopilot',
+    ctaLabel: 'Open Autopilot',
+  },
+];
+
+const LAUNCH_STORAGE_KEY = 'ssw_owner_launch_checklist_v1';
 
 export function AccountView({
   portalOnly,
@@ -213,6 +401,9 @@ export function AccountView({
   onDeleteStoreProduct,
   onImportWholesaleItem,
   onPlaceWholesalePo,
+  wholesaleOrders,
+  onRestockProduct,
+  onUpdateWholesaleOrderStatus,
   onUpdateOrderStatus,
   onAddLedgerEntry,
   onToggleLedgerStatus,
@@ -231,10 +422,110 @@ export function AccountView({
   onDeleteCustomerSub,
   onUpdateEmployeeAccess,
   onDeleteEmployee,
+  savedProducts,
+  onQuickAddProduct,
+  onToggleSaveProduct,
+  onOpenAssistant,
+  notifications,
+  notificationPrefs,
+  onSaveNotificationPrefs,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onDeleteNotification,
+  onSendBroadcastNotice,
+  shifts,
+  payrollEntries,
+  onCreateShift,
+  onUpdateShiftStatus,
+  onDeleteShift,
+  onCreatePayrollEntry,
+  onMarkPayrollPaid,
+  comments,
+  onApproveComment,
+  onReplyComment,
+  onDeleteComment,
+  jobPostings,
+  jobApplications,
+  storeDocuments,
+  voicemails,
+  onSaveJobPosting,
+  onUpdateJobStatus,
+  onUpdateJobApplication,
+  onUpdateVoicemail,
+  onCreateStoreDocument,
+  onUpdateStoreDocument,
+  onDeleteStoreDocument,
+  onOpenPublicCareers,
+  onEmailOwnerVideo,
+  onDispatchManagerKit,
+  onGrantAdminAccess,
   feedback,
 }: AccountViewProps) {
-  const [ownerTab, setOwnerTab] = useState<OwnerTab>('access');
+  const [ownerTab, setOwnerTab] = useState<OwnerTab>('overview');
+  const [checklistOpen, setChecklistOpen] = useState(true);
+  const [checkedLaunchIds, setCheckedLaunchIds] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(LAUNCH_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
   const pendingEmployeesCount = allEmployees.filter((e) => e.status === 'pending').length;
+  const unreadNotifCount = notifications.filter((n) => !n.read).length;
+  const newVoicemailsCount = voicemails.filter((v) => v.status === 'new').length;
+  const openApplicantsCount = jobApplications.filter(
+    (a) => a.stage === 'new_applied' || a.stage === 'ai_interviewed'
+  ).length;
+
+  const jumpToOwnerTab = (rawTab: string) => {
+    const aliasMap: Record<string, OwnerTab> = {
+      team: 'access',
+      payroll: 'schedule_payroll',
+      catalog: 'wholesale',
+      wholesaler: 'wholesale',
+      academy: 'guide',
+      cms: 'site',
+      finance: 'books',
+      legal: 'missouri',
+      growth: 'missouri',
+      comments: 'editorial',
+      events: 'editorial',
+      overview: 'overview',
+      hiring: 'hiring',
+      files: 'files',
+      comms: 'comms',
+      assistant: 'assistant',
+      coupons: 'coupons',
+      benefits: 'benefits',
+      settings: 'settings',
+      notifications: 'notifications',
+      access: 'access',
+      schedule_payroll: 'schedule_payroll',
+      autopilot: 'autopilot',
+      email: 'email',
+      site: 'site',
+      wholesale: 'wholesale',
+      guide: 'guide',
+      books: 'books',
+      missouri: 'missouri',
+      editorial: 'editorial',
+    };
+    setOwnerTab(aliasMap[rawTab] || 'overview');
+  };
+
+  const toggleLaunchStep = (stepId: string) => {
+    setCheckedLaunchIds((prev) => {
+      const next = prev.includes(stepId) ? prev.filter((id) => id !== stepId) : [...prev, stepId];
+      try {
+        window.localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // Editorial blog & event composers
   const [postTitle, setPostTitle] = useState('');
@@ -319,12 +610,13 @@ export function AccountView({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <PWAInstallButton variant="compact" />
           {isSignedIn ? (
             <button
               type="button"
               onClick={() => void onSignOut()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-[#D4D8E2] bg-white text-[#0D1829] rounded-sm hover:bg-[#ECEEF2] cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border border-[#D4D8E2] bg-white text-[#0D1829] rounded-sm hover:bg-[#ECEEF2] cursor-pointer"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
               Sign out
@@ -334,7 +626,7 @@ export function AccountView({
               type="button"
               disabled={authBusy}
               onClick={() => void onGoogleSignIn()}
-              className="px-5 py-2.5 text-sm font-medium bg-[#10233F] text-[#F7F7F9] rounded-sm hover:bg-[#091528] disabled:opacity-60 cursor-pointer"
+              className="px-5 py-2 text-sm font-medium bg-[#10233F] text-[#F7F7F9] rounded-sm hover:bg-[#091528] disabled:opacity-60 cursor-pointer"
             >
               {authBusy ? 'Signing in...' : 'Continue with Google'}
             </button>
@@ -378,6 +670,70 @@ export function AccountView({
             >
               Manage Subscription
             </button>
+          </div>
+
+          {/* Quick Member Shortcuts */}
+          <div className="bg-white border border-[#D4D8E2] rounded-sm p-5">
+            <p className="text-xs font-medium tracking-[0.08em] text-[#846427] mb-3">
+              Quick Member Shortcuts
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigate('catalog')}
+                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium bg-[#F7F7F9] border border-[#D4D8E2] text-[#0D1829] rounded-sm hover:border-[#10233F] transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#846427]" aria-hidden="true" />
+                  Shop Catalog
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#4A576B]" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('gifts')}
+                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium bg-[#F7F7F9] border border-[#D4D8E2] text-[#0D1829] rounded-sm hover:border-[#10233F] transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Gift className="w-3.5 h-3.5 text-[#846427]" aria-hidden="true" />
+                  Gift Shop & E-Cards
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#4A576B]" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('layaway')}
+                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium bg-[#F7F7F9] border border-[#D4D8E2] text-[#0D1829] rounded-sm hover:border-[#10233F] transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <CalendarClock className="w-3.5 h-3.5 text-[#846427]" aria-hidden="true" />
+                  Pay Layaway
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#4A576B]" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('rewards')}
+                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium bg-[#F7F7F9] border border-[#D4D8E2] text-[#0D1829] rounded-sm hover:border-[#10233F] transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Award className="w-3.5 h-3.5 text-[#846427]" aria-hidden="true" />
+                  Rewards & Vouchers
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#4A576B]" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenAssistant}
+                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium bg-[#080E17] border border-[#C9A96E]/50 text-[#F7F2E7] rounded-sm hover:bg-[#10233F] transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <MessageCircle className="w-3.5 h-3.5 text-[#DFC28B]" aria-hidden="true" />
+                  Ask Lynelle AI
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#DFC28B]" aria-hidden="true" />
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-7 space-y-6">
@@ -460,6 +816,77 @@ export function AccountView({
             </div>
           </div>
 
+          <div className="bg-white border border-[#D4D8E2] rounded-sm p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-medium text-[#0D1829] flex items-center gap-2">
+                  <Heart className="w-5 h-5 text-[#846427]" aria-hidden="true" />
+                  Saved Favorites ({savedProducts.length})
+                </h2>
+                <p className="text-xs text-[#4A576B] mt-1">
+                  Tap the heart icon on any piece in the boutique to bookmark it here for later.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('catalog')}
+                className="self-start sm:self-auto px-3.5 py-2 text-xs font-medium border border-[#10233F] text-[#10233F] rounded-sm hover:bg-[#ECEEF2] cursor-pointer"
+              >
+                Explore Catalog
+              </button>
+            </div>
+
+            {savedProducts.length === 0 ? (
+              <p className="text-sm text-[#4A576B] bg-[#F7F7F9] border border-[#D4D8E2] rounded-sm p-5">
+                No saved favorites yet. Tap Save on any candle, vessel, tote, or gift suite while browsing.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {savedProducts.map((item) => {
+                  const defaultVariant = item.variants[0];
+                  const price = item.basePrice + (defaultVariant?.priceDelta ?? 0);
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-3.5 p-3.5 bg-[#F7F7F9] border border-[#D4D8E2] rounded-sm"
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.imageAlt}
+                        referrerPolicy="no-referrer"
+                        className="w-16 h-16 object-cover rounded-sm shrink-0 bg-[#ECEEF2]"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-[#0D1829] truncate">{item.title}</p>
+                        <p className="font-mono text-xs text-[#4A576B] tabular-nums">
+                          {formatCurrency(price)} · {item.category}
+                        </p>
+                        <div className="mt-2 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onQuickAddProduct(item, defaultVariant?.id ?? 'standard')
+                            }
+                            className="px-2.5 py-1 text-xs font-medium bg-[#10233F] text-[#F7F7F9] rounded-sm hover:bg-[#091528] cursor-pointer"
+                          >
+                            Add to bag
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onToggleSaveProduct(item.id)}
+                            className="px-2.5 py-1 text-xs font-medium border border-[#D4D8E2] bg-white text-[#4A576B] hover:text-[#9B2C2C] rounded-sm cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           <PaymentMethodsPanel
             paymentMethods={paymentMethods}
             paymentStatus={paymentStatus}
@@ -481,6 +908,101 @@ export function AccountView({
         </div>
       ) : (
         <div className="space-y-8">
+          {/* Owner Pre-Publish Quick-Start Launchpad */}
+          <div className="bg-white border border-[#C9A96E]/60 rounded-sm overflow-hidden">
+            <div className="bg-[#080E17] text-[#F7F2E7] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium tracking-[0.08em] text-[#DFC28B]">
+                  Pre-Publish Launchpad · {checkedLaunchIds.length} of {OWNER_LAUNCH_STEPS.length}{' '}
+                  Ready
+                </p>
+                <h2 className="font-display text-xl md:text-2xl font-medium text-[#F7F2E7] mt-0.5">
+                  Owner Setup & Go-Live Checklist
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setOwnerTab('guide')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#10233F] border border-[#C9A96E]/50 text-[#F7F2E7] rounded-sm hover:bg-[#19345B] cursor-pointer"
+                >
+                  <Video className="w-3.5 h-3.5 text-[#DFC28B]" aria-hidden="true" />
+                  Tutorial Video & USB Kit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChecklistOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#C9A96E]/50 text-[#DFC28B] rounded-sm hover:bg-[#10233F] cursor-pointer"
+                >
+                  {checklistOpen ? (
+                    <>
+                      <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                      Hide Checklist
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                      Show Checklist
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {checklistOpen && (
+              <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 bg-[#F7F7F9]">
+                {OWNER_LAUNCH_STEPS.map((step) => {
+                  const done = checkedLaunchIds.includes(step.id);
+                  return (
+                    <div
+                      key={step.id}
+                      className={`p-4 rounded-sm border flex flex-col justify-between gap-3 transition-colors ${
+                        done
+                          ? 'bg-[#EEF5F1] border-[#1D5C4B]/40'
+                          : 'bg-white border-[#D4D8E2]'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleLaunchStep(step.id)}
+                          aria-pressed={done}
+                          aria-label={`Mark "${step.title}" ${done ? 'incomplete' : 'complete'}`}
+                          className="mt-0.5 text-[#10233F] hover:text-[#846427] shrink-0 cursor-pointer"
+                        >
+                          {done ? (
+                            <CheckSquare className="w-4 h-4 text-[#1D5C4B]" aria-hidden="true" />
+                          ) : (
+                            <Square className="w-4 h-4 text-[#4A576B]" aria-hidden="true" />
+                          )}
+                        </button>
+                        <div className="space-y-1">
+                          <p
+                            className={`text-sm font-medium ${
+                              done ? 'text-[#1D5C4B] line-through' : 'text-[#0D1829]'
+                            }`}
+                          >
+                            {step.title}
+                          </p>
+                          <p className="text-xs text-[#4A576B] leading-relaxed">
+                            {step.description}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setOwnerTab(step.tab)}
+                        className="self-start inline-flex items-center gap-1.5 text-xs font-medium text-[#10233F] border-b border-[#10233F] pb-0.5 hover:opacity-75 cursor-pointer"
+                      >
+                        {step.ctaLabel}
+                        <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           {!isAdmin && (
             <div className="p-4 bg-[#080E17] text-[#F7F2E7] border border-[#C9A96E]/40 rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-xs text-[#CBD3DF] leading-relaxed">
@@ -502,12 +1024,33 @@ export function AccountView({
           <div className="flex flex-wrap gap-2 border-b border-[#D4D8E2] pb-4">
             {(
               [
+                ['overview', 'Live Business Checklist'],
+                [
+                  'hiring',
+                  `Hiring, Ads & Interviews${
+                    openApplicantsCount > 0 ? ` (${openApplicantsCount})` : ''
+                  }`,
+                ],
+                [
+                  'comms',
+                  `Phone & Voicemail OS${newVoicemailsCount > 0 ? ` (${newVoicemailsCount})` : ''}`,
+                ],
+                ['files', `Store Files (${storeDocuments.length})`],
+                ['assistant', 'My Personal AI (Voice & Feelings)'],
+                ['coupons', 'Mailed Coupon Books'],
+                ['benefits', 'Health Benefits & Insurance'],
+                ['settings', 'Settings & All-Access Hub'],
+                [
+                  'notifications',
+                  `Notifications${unreadNotifCount > 0 ? ` (${unreadNotifCount})` : ''}`,
+                ],
                 [
                   'access',
                   `Team & Subscribers${
                     pendingEmployeesCount > 0 ? ` (${pendingEmployeesCount} pending)` : ''
                   }`,
                 ],
+                ['schedule_payroll', 'Schedule, Leave & Payroll'],
                 ['autopilot', 'AI Autopilot & Voice'],
                 [
                   'email',
@@ -519,17 +1062,17 @@ export function AccountView({
                 ],
                 ['site', 'Site & Catalog Editor'],
                 ['wholesale', 'Wholesale Sourcing'],
+                ['guide', 'Videos, Manager Kits & Help'],
                 ['books', 'Orders, Books & Taxes'],
-                ['missouri', 'Missouri Legal & Funding'],
-                ['comms', 'Phone, SMS & Daily OS'],
-                ['editorial', 'Journal, Events & AI'],
+                ['missouri', 'Missouri Legal, Loans & Schools'],
+                ['editorial', 'Events Planner, Comments & Journal'],
               ] as Array<[OwnerTab, string]>
             ).map(([tabKey, label]) => (
               <button
                 key={tabKey}
                 type="button"
                 onClick={() => setOwnerTab(tabKey)}
-                className={`px-4 py-2.5 text-xs font-medium rounded-sm border transition-colors cursor-pointer ${
+                className={`px-3.5 py-2 text-xs font-medium rounded-sm border transition-colors cursor-pointer ${
                   ownerTab === tabKey
                     ? 'bg-[#10233F] text-[#F7F7F9] border-[#10233F]'
                     : 'bg-white text-[#4A576B] border-[#D4D8E2] hover:text-[#0D1829]'
@@ -540,6 +1083,116 @@ export function AccountView({
             ))}
           </div>
 
+          {ownerTab === 'overview' && (
+            <LiveBusinessChecklist
+              businessConfig={businessConfig}
+              employees={allEmployees}
+              jobPostings={jobPostings}
+              jobApplications={jobApplications}
+              voicemails={voicemails}
+              storeEmails={storeEmails}
+              orders={orders}
+              storeProducts={allProducts}
+              staffShifts={shifts}
+              payrollEntries={payrollEntries}
+              storeDocuments={storeDocuments}
+              notifications={notifications}
+              lowStockThreshold={notificationPrefs.lowStockThreshold}
+              onJumpToTab={jumpToOwnerTab}
+              onSaveBusinessConfig={onSaveBusinessConfig}
+            />
+          )}
+
+          {ownerTab === 'hiring' && (
+            <OwnerHiringCenter
+              jobPostings={jobPostings}
+              jobApplications={jobApplications}
+              brandName={siteContent.brandName}
+              onSaveJobPosting={onSaveJobPosting}
+              onUpdateJobStatus={onUpdateJobStatus}
+              onUpdateApplication={onUpdateJobApplication}
+              onOpenPublicCareers={onOpenPublicCareers}
+              onOpenTeamTab={() => setOwnerTab('access')}
+            />
+          )}
+
+          {ownerTab === 'files' && (
+            <StoreFilesCabinet
+              documents={storeDocuments}
+              onCreateDocument={onCreateStoreDocument}
+              onUpdateDocument={onUpdateStoreDocument}
+              onDeleteDocument={onDeleteStoreDocument}
+            />
+          )}
+
+          {ownerTab === 'assistant' && (
+            <PersonalAiCompanionPanel
+              siteContent={siteContent}
+              isAdmin={isAdmin}
+              onSaveSiteContent={onSaveSiteContent}
+            />
+          )}
+
+          {ownerTab === 'coupons' && (
+            <MailedCouponBookStudio
+              brandName={siteContent.brandName}
+              businessPhone={businessConfig.businessPhone}
+              storeEmailAddress={siteContent.storeEmailAddress}
+              onLogComm={onLogComm}
+            />
+          )}
+
+          {ownerTab === 'benefits' && (
+            <BenefitsAndInsuranceHub
+              mode="owner"
+              brandName={siteContent.brandName}
+              payrollEntries={payrollEntries}
+              storeDocuments={storeDocuments}
+              onOpenStoreFiles={() => setOwnerTab('files')}
+              onOpenPayroll={() => setOwnerTab('schedule_payroll')}
+              onContactHr={() => onNavigate('contact')}
+            />
+          )}
+
+          {ownerTab === 'settings' && (
+            <OwnerSettingsAndAllAccessHub
+              siteContent={siteContent}
+              businessConfig={businessConfig}
+              notifPrefs={notificationPrefs}
+              onJumpToTab={jumpToOwnerTab}
+              onNavigateView={onNavigate}
+              onSaveNotifPrefs={onSaveNotificationPrefs}
+              onSaveBusinessConfig={onSaveBusinessConfig}
+            />
+          )}
+
+          {ownerTab === 'notifications' && (
+            <OwnerNotificationsDesk
+              notifications={notifications}
+              preferences={notificationPrefs}
+              storeEmailAddress={siteContent.storeEmailAddress}
+              onSavePreferences={onSaveNotificationPrefs}
+              onMarkRead={onMarkNotificationRead}
+              onMarkAllRead={onMarkAllNotificationsRead}
+              onDeleteNotification={onDeleteNotification}
+              onSendBroadcastNotice={onSendBroadcastNotice}
+              onJumpToTab={jumpToOwnerTab}
+            />
+          )}
+
+          {ownerTab === 'schedule_payroll' && (
+            <StaffSchedulePayrollPanel
+              employees={allEmployees}
+              shifts={shifts}
+              payrollEntries={payrollEntries}
+              onCreateShift={onCreateShift}
+              onUpdateShiftStatus={onUpdateShiftStatus}
+              onDeleteShift={onDeleteShift}
+              onCreatePayrollEntry={onCreatePayrollEntry}
+              onMarkPayrollPaid={onMarkPayrollPaid}
+            />
+          )}
+
           {ownerTab === 'access' && (
             <TeamAndSubscribersPanel
               customerSubscriptions={allCustomerSubscriptions}
@@ -549,6 +1202,8 @@ export function AccountView({
               onDeleteCustomerSub={onDeleteCustomerSub}
               onUpdateEmployeeAccess={onUpdateEmployeeAccess}
               onDeleteEmployee={onDeleteEmployee}
+              onGrantAdminAccess={onGrantAdminAccess}
+              onOpenHiringCenter={() => setOwnerTab('hiring')}
             />
           )}
 
@@ -589,9 +1244,26 @@ export function AccountView({
 
           {ownerTab === 'wholesale' && (
             <WholesalerMarketplace
+              allProducts={allProducts}
               importedSkus={importedSkus}
+              wholesaleOrders={wholesaleOrders}
               onImportToCatalog={onImportWholesaleItem}
               onPlaceWholesalePo={onPlaceWholesalePo}
+              onRestockProduct={onRestockProduct}
+              onUpdateWholesaleOrderStatus={onUpdateWholesaleOrderStatus}
+            />
+          )}
+
+          {ownerTab === 'guide' && (
+            <OperationsHandOffGuide
+              siteContent={siteContent}
+              initialChannel="owner"
+              onOpenWholesalerTab={() => setOwnerTab('wholesale')}
+              onOpenOwnerTab={jumpToOwnerTab}
+              onOpenAssistant={onOpenAssistant}
+              onNavigate={onNavigate}
+              onEmailOwnerVideo={onEmailOwnerVideo}
+              onDispatchManagerKit={onDispatchManagerKit}
             />
           )}
 
@@ -625,8 +1297,11 @@ export function AccountView({
             <OwnerPhoneCommsDesk
               businessConfig={businessConfig}
               commsLog={commsLog}
+              voicemails={voicemails}
               onLogComm={onLogComm}
               onToggleCommStatus={onToggleCommStatus}
+              onUpdateVoicemail={onUpdateVoicemail}
+              onOpenPublicPhone={() => onNavigate('phone')}
               onSaveBusinessConfig={onSaveBusinessConfig}
             />
           )}
@@ -797,6 +1472,22 @@ export function AccountView({
                   ))}
                 </div>
               </div>
+
+              <StoreCommentsSection
+                mode="owner"
+                comments={comments}
+                isSignedIn={isSignedIn}
+                defaultAuthorName={profile.displayName}
+                products={allProducts}
+                onApproveComment={onApproveComment}
+                onReplyComment={onReplyComment}
+                onDeleteComment={onDeleteComment}
+              />
+
+              <ProgramsAndEventsPlanner
+                isOwnerOrStaff
+                onCreateCalendarEvent={onCreateEvent}
+              />
             </div>
           )}
         </div>

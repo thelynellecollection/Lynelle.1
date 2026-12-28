@@ -121,6 +121,35 @@ export function EmployeeAuthView({
         </div>
       </div>
 
+      <div className="bg-white border border-[#D4D8E2] rounded-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-[#4A576B]">
+          New applicant or checking store policies before signing in?
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('careers')}
+            className="px-3.5 py-2 text-xs font-semibold bg-[#10233F] text-[#F7F7F9] rounded-sm hover:bg-[#091528] cursor-pointer"
+          >
+            Apply &amp; Take AI Interview →
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('policies')}
+            className="px-3.5 py-2 text-xs font-semibold border border-[#C9A96E] bg-[#FDF9F0] text-[#0D1829] rounded-sm hover:bg-[#F3E9D2] cursor-pointer"
+          >
+            Safety Guidelines &amp; Employee Rules
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('contact')}
+            className="px-3.5 py-2 text-xs font-medium border border-[#D4D8E2] bg-[#F7F7F9] text-[#0D1829] rounded-sm hover:border-[#10233F] cursor-pointer"
+          >
+            Contact HR / Store Office
+          </button>
+        </div>
+      </div>
+
       {authError && (
         <div
           role="alert"

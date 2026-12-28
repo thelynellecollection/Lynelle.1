@@ -5,17 +5,19 @@
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --color-canvas: #F7F7F9;
-  --color-surface: #ECEEF2;
-  --color-surface-elevated: #FFFFFF;
-  --color-ink: #0D1829;
-  --color-ink-muted: #4A576B;
-  --color-line: #D4D8E2;
+  --color-canvas: #FBF7F6;
+  --color-surface: #F2EAEB;
+  --color-surface-elevated: #FFFDFC;
+  --color-ink: #11192A;
+  --color-ink-muted: #515A6B;
+  --color-line: #E0D3D5;
   --color-navy: #10233F;
   --color-navy-hover: #091528;
   --color-midnight: #080E17;
   --color-gold: #846427;
   --color-gold-bright: #C9A96E;
+  --color-rosewood: #8C4A5E;
+  --color-blush: #F7ECEF;
   --color-silver: #D6DCE5;
   --color-danger: #9B2C2C;
   --color-success: #1D5C4B;
@@ -23,6 +25,7 @@
 
 @layer base {
   html {
+    font-size: clamp(16.75px, 0.35vw + 15.8px, 18.25px);
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -35,7 +38,7 @@
     min-height: 100dvh;
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    line-height: 1.55;
+    line-height: 1.62;
     overflow-x: clip;
   }
 

@@ -1,23 +1,63 @@
-import { useMemo, useState } from 'react';
-import { Check, PackagePlus, Search, ShoppingCart, Star } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  PackagePlus,
+  Plus,
+  Search,
+  ShoppingCart,
+  Sparkles,
+  Star,
+  Truck,
+} from 'lucide-react';
+import { HERO_IMAGE } from '../../data/seedData';
 import { WHOLESALERS, WHOLESALE_CATALOG } from '../../data/businessSeed';
-import type { ProductCategory, WholesaleCatalogItem } from '../../types';
+import type {
+  AiScoutProductSuggestion,
+  Product,
+  ProductCategory,
+  WholesaleCatalogItem,
+  WholesaleOrderRecord,
+} from '../../types';
 import { formatCurrency } from '../../utils/commerce';
 
 interface WholesalerMarketplaceProps {
+  allProducts?: Product[];
   importedSkus: Set<string>;
-  onImportToCatalog: (item: WholesaleCatalogItem, retailPrice: number, initialStock: number) => Promise<void>;
+  wholesaleOrders?: WholesaleOrderRecord[];
+  onImportToCatalog: (
+    item: WholesaleCatalogItem,
+    retailPrice: number,
+    initialStock: number
+  ) => Promise<void>;
   onPlaceWholesalePo: (
     item: WholesaleCatalogItem,
     quantity: number,
     retailPrice: number
   ) => Promise<void>;
+  onRestockProduct?: (productId: string, addUnits: number) => Promise<void>;
+  onUpdateWholesaleOrderStatus?: (
+    poId: string,
+    status: WholesaleOrderRecord['status']
+  ) => Promise<void>;
 }
 
+const SCOUT_PRESETS = [
+  'Restock fast-selling stoneware candles & linen throws',
+  'Luxury mulberry silk loungewear & cashmere gifts',
+  'Turnkey anniversary & hostess gift boxes',
+  'Botanical apothecary & table vessels with 65% margin',
+];
+
 export function WholesalerMarketplace({
+  allProducts = [],
   importedSkus,
+  wholesaleOrders = [],
   onImportToCatalog,
   onPlaceWholesalePo,
+  onRestockProduct,
+  onUpdateWholesaleOrderStatus,
 }: WholesalerMarketplaceProps) {
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('All');
@@ -26,6 +66,22 @@ export function WholesalerMarketplace({
   const [qtyOverrides, setQtyOverrides] = useState<Record<string, number>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+
+  // AI Wholesale Product Scout state
+  const [scoutFocus, setScoutFocus] = useState(
+    'High-margin luxury home decor, robes, and gift suites'
+  );
+  const [scoutCategory, setScoutCategory] = useState<ProductCategory>('All');
+  const [scouting, setScouting] = useState(false);
+  const [scoutError, setScoutError] = useState('');
+  const [scoutItems, setScoutItems] = useState<AiScoutProductSuggestion[]>([]);
+
+  const lowStockProducts = useMemo(() => {
+    return allProducts.filter((p) => {
+      const totalStock = p.variants.reduce((sum, v) => sum + v.stock, 0);
+      return totalStock <= 8;
+    });
+  }, [allProducts]);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -48,7 +104,7 @@ export function WholesalerMarketplace({
       const retail = retailOverrides[item.id] ?? item.suggestedRetail;
       const qty = Math.max(item.moqUnits, qtyOverrides[item.id] ?? item.moqUnits);
       await onImportToCatalog(item, retail, qty);
-      setNotice(`Imported "${item.title}" to your live store catalog at ${formatCurrency(retail)}.`);
+      setNotice(`Added "${item.title}" to the live storefront catalog at ${formatCurrency(retail)}.`);
     } finally {
       setBusyId(null);
     }
@@ -62,17 +118,332 @@ export function WholesalerMarketplace({
       const qty = Math.max(item.moqUnits, qtyOverrides[item.id] ?? item.moqUnits);
       await onPlaceWholesalePo(item, qty, retail);
       setNotice(
-        `Wholesale PO logged for ${qty}× ${item.title} (${formatCurrency(
+        `Wholesale order placed for ${qty}× ${item.title} (${formatCurrency(
           qty * item.wholesaleCost
-        )}) in Bookkeeping & added to your store catalog.`
+        )}) and synced to catalog.`
       );
     } finally {
       setBusyId(null);
     }
   };
 
+  const handleRunScout = async (e?: FormEvent, presetFocus?: string) => {
+    if (e) e.preventDefault();
+    const activeFocus = (presetFocus ?? scoutFocus).trim();
+    if (activeFocus.length < 2) {
+      setScoutError('Enter what kind of wholesale products you want to find.');
+      return;
+    }
+    setScoutError('');
+    setScouting(true);
+    try {
+      const resp = await fetch('/api/ai/wholesale-scout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          focus: activeFocus,
+          category: scoutCategory,
+          lowStockTitles: lowStockProducts.slice(0, 6).map((p) => p.title),
+        }),
+      });
+      const data = (await resp.json()) as {
+        items?: AiScoutProductSuggestion[];
+        error?: string;
+      };
+      if (!resp.ok || !Array.isArray(data.items)) {
+        setScoutError(data.error || 'Could not reach AI Wholesale Scout right now.');
+        return;
+      }
+      setScoutItems(data.items);
+    } catch {
+      setScoutError('Unable to reach AI Wholesale Scout right now.');
+    } finally {
+      setScouting(false);
+    }
+  };
+
+  const toWholesaleItem = (s: AiScoutProductSuggestion, idx: number): WholesaleCatalogItem => ({
+    id: `ai-scout-${idx}-${s.sku.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+    supplierId: 'ws-ai-scout',
+    supplierName: s.supplierName,
+    sku: s.sku,
+    title: s.title,
+    subtitle: s.subtitle,
+    category: s.category,
+    wholesaleCost: s.wholesaleCost,
+    suggestedRetail: s.suggestedRetail,
+    moqUnits: Math.max(2, s.moqUnits || 4),
+    image: HERO_IMAGE,
+    imageAlt: s.title,
+    description: s.description,
+    careNote: s.careNote,
+    dimensions: s.dimensions,
+  });
+
   return (
     <div className="space-y-8">
+      {/* Low Stock Monitor + Quick Shelf Restock */}
+      {lowStockProducts.length > 0 && onRestockProduct && (
+        <div className="bg-white border border-[#C9A96E]/60 rounded-sm p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#ECEEF2] pb-3">
+            <div>
+              <p className="text-xs font-semibold text-[#846427] inline-flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                Live Inventory Replenishment Watch
+              </p>
+              <h2 className="font-display text-2xl font-medium text-[#0D1829]">
+                Items Running Low ({lowStockProducts.length})
+              </h2>
+            </div>
+            <p className="text-xs text-[#4A576B]">
+              Click +10 Units when physical stock is unpacked or order a fresh wholesale PO below.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {lowStockProducts.slice(0, 6).map((prod) => {
+              const qty = prod.variants.reduce((sum, v) => sum + v.stock, 0);
+              return (
+                <div
+                  key={prod.id}
+                  className="p-3.5 bg-[#F7F7F9] border border-[#D4D8E2] rounded-sm flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#0D1829] truncate">{prod.title}</p>
+                    <p className="text-xs text-[#4A576B] font-mono tabular-nums">
+                      {qty} left · {prod.category}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busyId === `restock-${prod.id}`}
+                    onClick={async () => {
+                      setBusyId(`restock-${prod.id}`);
+                      try {
+                        await onRestockProduct(prod.id, 10);
+                        setNotice(`Added +10 units to "${prod.title}" inventory.`);
+                      } finally {
+                        setBusyId(null);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-[#10233F] text-[#F7F7F9] rounded-sm hover:bg-[#091528] shrink-0 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    10 Stock
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* AI Wholesale Product Scout */}
+      <div className="bg-[#080E17] text-[#F7F2E7] border border-[#C9A96E]/45 rounded-sm p-6 md:p-8 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#1D2B40] pb-4">
+          <div className="space-y-1 max-w-2xl">
+            <p className="text-xs font-medium tracking-[0.1em] uppercase text-[#DFC28B] inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              AI Product Finder & Margin Planner
+            </p>
+            <h2 className="font-display text-2xl md:text-3xl font-medium text-[#F7F2E7]">
+              AI Wholesale Product Scout
+            </h2>
+            <p className="text-xs text-[#CBD3DF] leading-relaxed">
+              Describe what new products you need for customers—seasonal candles, robes, dinnerware, leather, or gift sets—and AI sources ready-to-import SKUs with wholesale costs and 2.5x–3x retail profit targets.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {SCOUT_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                disabled={scouting}
+                onClick={() => {
+                  setScoutFocus(preset);
+                  void handleRunScout(undefined, preset);
+                }}
+                className="px-2.5 py-1.5 text-[11px] font-medium bg-[#101C2E] border border-[#2D4569] text-[#E5E9F0] rounded-sm hover:border-[#C9A96E] cursor-pointer"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <form onSubmit={(e) => void handleRunScout(e)} className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <input
+            type="text"
+            aria-label="Wholesale product search trend"
+            value={scoutFocus}
+            onChange={(e) => setScoutFocus(e.target.value)}
+            placeholder="Describe what new products to source (e.g., Botanical room sprays & silk robes)..."
+            className="md:col-span-7 bg-[#101C2E] border border-[#2A3B54] rounded-sm px-4 py-2.5 text-sm text-[#F7F2E7] placeholder:text-[#8E9BB0]"
+          />
+          <select
+            aria-label="Preferred category"
+            value={scoutCategory}
+            onChange={(e) => setScoutCategory(e.target.value as ProductCategory)}
+            className="md:col-span-3 bg-[#101C2E] border border-[#2A3B54] rounded-sm px-3 py-2.5 text-xs text-[#F7F2E7]"
+          >
+            {(
+              [
+                'All',
+                'Luxury Apparel',
+                'Home Decor',
+                'Gift Sets',
+                'Home Fragrance',
+                'Textiles',
+                'Leather Goods',
+                'Tableware',
+                'Apothecary',
+              ] as ProductCategory[]
+            ).map((cat) => (
+              <option key={cat} value={cat}>
+                Category: {cat}
+              </option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            disabled={scouting}
+            className="md:col-span-2 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#C9A96E] text-[#080E17] rounded-sm hover:bg-[#D9BC84] disabled:opacity-60 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            {scouting ? 'Scouting...' : 'Find Products'}
+          </button>
+        </form>
+
+        {scoutError && (
+          <p role="alert" className="text-xs text-[#F2A6A6]">
+            {scoutError}
+          </p>
+        )}
+
+        {scoutItems.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            {scoutItems.map((sug, idx) => {
+              const wsItem = toWholesaleItem(sug, idx);
+              const poTotal = wsItem.moqUnits * wsItem.wholesaleCost;
+              const marginPct =
+                sug.suggestedRetail > 0
+                  ? Math.round(((sug.suggestedRetail - sug.wholesaleCost) / sug.suggestedRetail) * 100)
+                  : 0;
+              return (
+                <div
+                  key={`${sug.sku}-${idx}`}
+                  className="bg-[#0F1B2E] border border-[#C9A96E]/45 rounded-sm p-4 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-mono text-[#DFC28B]">
+                      {sug.supplierName} · SKU {sug.sku}
+                    </p>
+                    <h3 className="font-display text-lg font-medium text-[#F7F2E7]">{sug.title}</h3>
+                    <p className="text-xs text-[#CBD3DF]">{sug.subtitle}</p>
+                    <div className="grid grid-cols-3 gap-2 p-2 bg-[#080E17] border border-[#243652] rounded-sm text-[11px] tabular-nums">
+                      <div>
+                        <span className="block text-[#8E9BB0]">Cost</span>
+                        <span className="font-mono text-[#F7F2E7]">
+                          {formatCurrency(sug.wholesaleCost)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[#8E9BB0]">Retail</span>
+                        <span className="font-mono text-[#DFC28B]">
+                          {formatCurrency(sug.suggestedRetail)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[#8E9BB0]">Margin</span>
+                        <span className="font-mono text-[#8FE0B5]">{marginPct}%</span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-[#B7C2D1] leading-relaxed">
+                      <strong>Buyer Note:</strong> {sug.replenishAdvice}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleImport(wsItem)}
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-[#182B49] border border-[#2D4569] text-[#F7F7F9] rounded-sm hover:border-[#C9A96E] cursor-pointer"
+                    >
+                      <PackagePlus className="w-3.5 h-3.5 text-[#DFC28B]" aria-hidden="true" />
+                      Add to Catalog
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleOrderPo(wsItem)}
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-semibold bg-[#C9A96E] text-[#080E17] rounded-sm hover:bg-[#D9BC84] cursor-pointer"
+                    >
+                      <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
+                      PO ({formatCurrency(poTotal)})
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Active Wholesale Purchase Orders Tracker */}
+      {wholesaleOrders.length > 0 && (
+        <div className="bg-white border border-[#D4D8E2] rounded-sm p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#ECEEF2] pb-3">
+            <div>
+              <p className="text-xs font-medium text-[#846427] inline-flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5" aria-hidden="true" />
+                Live Shipment & Receiving Log
+              </p>
+              <h2 className="font-display text-2xl font-medium text-[#0D1829]">
+                Wholesale Purchase Orders ({wholesaleOrders.length})
+              </h2>
+            </div>
+            <p className="text-xs text-[#4A576B]">
+              Marking a shipment Received automatically restocks inventory for customers.
+            </p>
+          </div>
+          <div className="divide-y divide-[#ECEEF2]">
+            {wholesaleOrders.map((po) => (
+              <div
+                key={po.id}
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-0.5">
+                  <p className="text-xs text-[#4A576B]">
+                    {po.supplierName} · SKU {po.sku} · {po.createdAtLabel || 'Active PO'}
+                  </p>
+                  <p className="text-sm font-medium text-[#0D1829]">
+                    {po.quantity}× {po.productTitle} —{' '}
+                    <span className="font-mono">{formatCurrency(po.totalWholesaleCost)}</span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <span className="text-xs font-mono uppercase px-2.5 py-1 bg-[#F7F7F9] border border-[#D4D8E2] rounded-sm text-[#0D1829]">
+                    {po.status.replace('_', ' ')}
+                  </span>
+                  {onUpdateWholesaleOrderStatus && po.status !== 'received' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void onUpdateWholesaleOrderStatus(
+                          po.id,
+                          po.status === 'ordered' ? 'in_transit' : 'received'
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-[#10233F] text-[#F7F7F9] rounded-sm hover:bg-[#091528] cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#DFC28B]" aria-hidden="true" />
+                      {po.status === 'ordered' ? 'Mark In Transit' : 'Mark Received & Restock'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Top-Rated Vetted Wholesaler Directory */}
       <div className="bg-white border border-[#D4D8E2] rounded-sm p-6 md:p-8 space-y-5">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#ECEEF2] pb-4">
@@ -82,7 +453,7 @@ export function WholesalerMarketplace({
               Top-Rated Wholesale Catalogs
             </h2>
             <p className="text-sm text-[#4A576B] mt-1">
-              Browse vetted wholesale suppliers, set your retail markup, import items straight into your store catalog, and log stock purchase orders into your books in one click.
+              Browse vetted wholesale suppliers, set retail pricing, add items to your store catalog, and place wholesale restock orders in one click.
             </p>
           </div>
           {selectedSupplierId !== 'all' && (
@@ -185,7 +556,10 @@ export function WholesalerMarketplace({
         </div>
 
         {notice && (
-          <p role="status" className="text-xs text-[#1D5C4B] bg-white border border-[#D4D8E2] px-4 py-2.5 rounded-sm">
+          <p
+            role="status"
+            className="text-xs text-[#1D5C4B] bg-white border border-[#D4D8E2] px-4 py-2.5 rounded-sm"
+          >
             {notice}
           </p>
         )}
@@ -266,7 +640,10 @@ export function WholesalerMarketplace({
                         onChange={(e) =>
                           setQtyOverrides((prev) => ({
                             ...prev,
-                            [item.id]: Math.max(item.moqUnits, Number(e.target.value) || item.moqUnits),
+                            [item.id]: Math.max(
+                              item.moqUnits,
+                              Number(e.target.value) || item.moqUnits
+                            ),
                           }))
                         }
                         className="w-16 bg-[#F7F7F9] border border-[#D4D8E2] rounded-sm px-2 py-1 font-mono text-xs text-[#0D1829]"

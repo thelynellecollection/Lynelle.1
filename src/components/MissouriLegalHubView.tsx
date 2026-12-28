@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import {
   Building2,
+  Check,
   CheckSquare,
+  Copy,
   ExternalLink,
   FileCheck2,
+  GraduationCap,
   Landmark,
   Scale,
   ShieldCheck,
@@ -13,6 +16,7 @@ import {
   MISSOURI_FILINGS_AND_CERTIFICATES,
   MISSOURI_FUNDING_SOURCES,
   MISSOURI_LEGAL_RULES_AND_GUIDELINES,
+  SCHOOL_FOUNDATION_PROGRAMS,
   type MissouriFilingDoc,
   type MissouriFundingSource,
 } from '../data/missouriLegalData';
@@ -35,10 +39,13 @@ export function MissouriLegalHubView({
   onNavigate,
   embeddedInOwnerStudio = false,
 }: MissouriLegalHubViewProps) {
-  const [activeTab, setActiveTab] = useState<'licenses' | 'funding' | 'policies'>('licenses');
+  const [activeTab, setActiveTab] = useState<'licenses' | 'funding' | 'schooling' | 'policies'>(
+    'licenses'
+  );
   const [docCategory, setDocCategory] = useState<'All' | MissouriFilingDoc['category']>('All');
   const [fundingFilter, setFundingFilter] = useState<'All' | MissouriFundingSource['fundingType']>('All');
   const [statusNote, setStatusNote] = useState('');
+  const [letterCopied, setLetterCopied] = useState(false);
 
   const moStepPrefix = 'mo_doc_';
   const completedMoDocs = MISSOURI_FILINGS_AND_CERTIFICATES.filter((d) =>
@@ -153,9 +160,10 @@ export function MissouriLegalHubView({
       <div className="flex flex-wrap gap-2 border-b border-[#D4D8E2] pb-4">
         {(
           [
-            ['licenses', 'Missouri Licenses & Certificates (Apply / Reapply)'],
-            ['funding', 'Outside Business Funding & Grants (Apply / Reapply)'],
-            ['policies', 'Missouri Legal Guidelines & Storefront Policies'],
+            ['licenses', 'Missouri Licenses & Certificates'],
+            ['funding', 'Loans, Microloans & Grants'],
+            ['schooling', 'Youth & School Programs'],
+            ['policies', 'Legal Guidelines & Store Policies'],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -293,6 +301,15 @@ export function MissouriLegalHubView({
       {/* Tab 2: Outside Business Funding Sources (Apply & Reapply) */}
       {activeTab === 'funding' && (
         <div className="space-y-6">
+          <div className="bg-[#080E17] text-[#F7F2E7] border border-[#C9A96E]/40 rounded-sm p-5 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#DFC28B]">
+              Low on Startup Funding? Exact 4-Step Path
+            </p>
+            <p className="text-xs text-[#DCE3EE] leading-relaxed">
+              1. Meet free with <strong>Missouri SBDC</strong> to package your plan → 2. Export your Business Books & Tax CSV → 3. Apply simultaneously to <strong>Justine PETERSEN Microloans</strong>, <strong>MOBUCK$</strong>, and <strong>AltCap</strong> → 4. Submit monthly to the <strong>Amber Grant ($10k–$25k)</strong> using The Lynelle Collection story.
+            </p>
+          </div>
+
           <div className="bg-white border border-[#D4D8E2] rounded-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="font-display text-2xl font-medium text-[#0D1829] inline-flex items-center gap-2">
@@ -375,6 +392,114 @@ export function MissouriLegalHubView({
                 </div>
               </article>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2.5: Youth, Student & Schooling Partnerships */}
+      {activeTab === 'schooling' && (
+        <div className="space-y-6">
+          <div className="bg-white border border-[#D4D8E2] rounded-sm p-6 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#846427] inline-flex items-center gap-1.5">
+              <GraduationCap className="w-4 h-4" aria-hidden="true" />
+              Missouri Youth Mentoring, High School & College Foundations
+            </p>
+            <h2 className="font-display text-2xl font-medium text-[#0D1829]">
+              Build a Lasting Community Legacy With Students & Schools
+            </h2>
+            <p className="text-xs text-[#4A576B] max-w-3xl leading-relaxed">
+              Partner with high school retail chapters (DECA & FBLA), Missouri DESE Career & Technical Education internships, Junior Achievement entrepreneurs, and University SBDC student teams—get extra creative hands on branding, gift curation, and financial planning while uplifting young people.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {SCHOOL_FOUNDATION_PROGRAMS.map((prog) => (
+              <article
+                key={prog.id}
+                className="bg-white border border-[#D4D8E2] rounded-sm p-6 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-medium text-[#846427]">{prog.organization}</span>
+                    <span className="font-mono text-[#10233F] bg-[#ECEEF2] px-2 py-0.5 rounded-sm">
+                      {prog.studentLevel}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-xl font-medium text-[#0D1829]">
+                    {prog.programName}
+                  </h3>
+                  <p className="text-xs font-medium text-[#1D5C4B]">{prog.costToBusiness}</p>
+                  <p className="text-xs text-[#4A576B] leading-relaxed">{prog.benefitSummary}</p>
+                  <ul className="space-y-1.5 pt-2 border-t border-[#ECEEF2] text-[11px] text-[#324054] list-disc pl-4">
+                    {prog.actionSteps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#ECEEF2]">
+                  <a
+                    href={prog.portalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#10233F] text-[#F7F7F9] rounded-sm hover:bg-[#091528]"
+                  >
+                    Visit School Portal
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void trackApplicationReminder(
+                        prog.programName,
+                        prog.organization,
+                        'School Partnership',
+                        prog.portalUrl
+                      )
+                    }
+                    className="px-3 py-2 text-xs font-medium border border-[#D4D8E2] text-[#0D1829] rounded-sm hover:bg-[#ECEEF2] cursor-pointer"
+                  >
+                    Track Partnership Outreach
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {/* Copyable School Invitation Letter */}
+          <div className="bg-[#080E17] text-[#F7F2E7] border border-[#C9A96E]/40 rounded-sm p-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-[#DFC28B]">
+                  Ready-to-Send School Partnership Invitation Letter
+                </p>
+                <p className="text-xs text-[#CBD3DF]">
+                  Copy and email to your local high school business teacher, CTE coordinator, or college SBDC office.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const letter = `Subject: Student Retail & Entrepreneurship Partnership — S.S. Whitmins Company / The Lynelle Collection\n\nDear Educator / Career Coordinator,\n\nI am the founder of S.S. Whitmins Company, home of The Lynelle Collection—a Missouri-based online boutique dedicated in honor of our family heritage. We have built a structured digital training academy and step-by-step operations portal, and we would love to partner with your students (DECA, FBLA, CTE, or Business Fellows) for real-world merchandising projects, packaging design briefs, inventory math, or supervised youth learning.\n\nPlease reply to ${storeEmailAddress} so we can share our portable demo kit and arrange an introductory call.\n\nWarm regards,\nFounder, S.S. Whitmins Company`;
+                  void navigator.clipboard.writeText(letter);
+                  setLetterCopied(true);
+                  window.setTimeout(() => setLetterCopied(false), 3000);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#C9A96E] text-[#080E17] rounded-sm hover:bg-[#D9BC84] cursor-pointer"
+              >
+                {letterCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    Copied to Clipboard
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    Copy Outreach Letter
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

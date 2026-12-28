@@ -217,12 +217,30 @@ export function Footer({
                   The Journal
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('careers')}
+                  className="hover:text-[#DFC28B] transition-colors cursor-pointer"
+                >
+                  Careers &amp; AI Interview
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('policies')}
+                  className="hover:text-[#DFC28B] transition-colors cursor-pointer"
+                >
+                  Safety Guidelines &amp; Rules
+                </button>
+              </li>
             </ul>
           </div>
 
           <div>
             <h3 className="font-sans text-xs font-semibold text-[#DFC28B] mb-3">
-              Member Access & Care
+              Member Access, Phone &amp; Partners
             </h3>
             <ul className="space-y-2 text-[#B7C2D1]">
               <li>
@@ -231,7 +249,7 @@ export function Footer({
                   onClick={() => onNavigate('customer-auth')}
                   className="hover:text-[#F7F2E7] transition-colors cursor-pointer"
                 >
-                  Customer Sign Up & Subscriptions
+                  Customer Sign Up &amp; Subscriptions
                 </button>
               </li>
               <li>
@@ -240,16 +258,25 @@ export function Footer({
                   onClick={() => onNavigate('account')}
                   className="hover:text-[#F7F2E7] transition-colors cursor-pointer"
                 >
-                  My Orders & Payment Vault
+                  My Orders &amp; Payment Vault
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('gifts')}
-                  className="hover:text-[#F7F2E7] transition-colors cursor-pointer"
+                  onClick={() => onNavigate('phone')}
+                  className="hover:text-[#DFC28B] transition-colors cursor-pointer"
                 >
-                  Shipping, Returns & Client Care
+                  Store Phone &amp; Voicemail System
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('contact')}
+                  className="hover:text-[#DFC28B] transition-colors cursor-pointer"
+                >
+                  Direct Contact &amp; Business Partners
                 </button>
               </li>
               <li>
@@ -288,9 +315,33 @@ export function Footer({
       </div>
 
       <div className="border-t border-[#1D2B40]">
-        <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#94A2B8]">
+        <div className="max-w-[1280px] mx-auto px-5 md:px-8 pt-5 pb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#94A2B8]">
           <span>© 2026 The Lynelle Collection · S.S. Whitmins Company (Missouri)</span>
           <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => onNavigate('careers')}
+              className="hover:text-[#DFC28B] transition-colors cursor-pointer"
+            >
+              Hiring &amp; AI Interview
+            </button>
+            <span aria-hidden="true" className="text-[#2D4569]">·</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('policies')}
+              className="hover:text-[#DFC28B] transition-colors cursor-pointer"
+            >
+              Safety &amp; Rules
+            </button>
+            <span aria-hidden="true" className="text-[#2D4569]">·</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('contact')}
+              className="hover:text-[#DFC28B] transition-colors cursor-pointer"
+            >
+              Contact &amp; Partners
+            </button>
+            <span aria-hidden="true" className="text-[#2D4569]">·</span>
             <button
               type="button"
               onClick={() => onNavigate('employee-auth')}
@@ -307,6 +358,35 @@ export function Footer({
               Owner Sign In
             </button>
           </div>
+        </div>
+
+        {/* Dedicated Bottom-of-Website & App Master Portals: Queen Sherese & Lady Boss Founder */}
+        <div className="max-w-[1280px] mx-auto px-5 md:px-8 pb-12 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <button
+            type="button"
+            onClick={() => onNavigate('wife-auth')}
+            className="w-full text-left p-6 bg-gradient-to-r from-[#281220] via-[#171225] to-[#281220] border-2 border-[#D9A7B3]/75 rounded-sm hover:border-[#DFC28B] transition-colors cursor-pointer space-y-1.5"
+          >
+            <span className="block font-display text-2xl font-medium text-[#FFFDFC]">
+              Sherese, click here, this is your login.
+            </span>
+            <span className="block text-sm text-[#F2D1DA] leading-relaxed">
+              This login is only for you — and you only, the one and only exalted royal queen, empress, your highness.
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('lady-boss-auth')}
+            className="w-full text-left p-6 bg-gradient-to-r from-[#1A0D0E] via-[#2B1218] to-[#080E17] border-2 border-[#C9A96E]/80 rounded-sm hover:border-[#F2D1DA] transition-colors cursor-pointer space-y-1.5"
+          >
+            <span className="block font-display text-2xl font-medium text-[#DFC28B]">
+              Lady Boss Master Login Portal
+            </span>
+            <span className="block text-sm text-[#EADDE2] leading-relaxed">
+              Founder’s Command Suite — future wealth investments, business tech gears, industry strategy &amp; our built-from-the-floor-up story.
+            </span>
+          </button>
         </div>
       </div>
     </footer>
